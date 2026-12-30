@@ -15,7 +15,7 @@ npm run dev
 Open http://localhost:5183 in Chrome, press **Start round**, and allow the microphone.
 Do the mic check on the **Mic & tuner** page first: tune up, and confirm all six open strings are recognised.
 
-The pages are **Practice**, **Progress**, **Mic & tuner** and **About**, in a navigation bar that is the same on every page and also shows level, streak, today's count and the account with its sync status. Each page has its own address in the hash (`#/progress`, `#/mic`, `#/about`, `#/account`), so back, forward, reload and bookmarks work and the static site needs no server rewrite. During a round the navigation gives way to the round's own bar; the logo, Quit, Esc and the browser's back button all leave the round, and answers already given stay recorded.
+The pages are **Practice**, **Progress**, **Mic & tuner** and **About**, in a navigation bar that is the same on every page and also shows level, streak, today's count and the account with its sync status. Each page has its own address in the hash (`#/progress`, `#/mic`, `#/about`, `#/account`), so back, forward, reload and bookmarks work and the static site needs no server rewrite. The **Theme** button in the bar switches between dark (the default) and light, and the choice is remembered per browser. During a round the navigation gives way to the round's own bar; the logo, Quit, Esc and the browser's back button all leave the round, and answers already given stay recorded.
 
 ```bash
 npm test
@@ -208,6 +208,7 @@ src/game/session.ts     one round as a state machine
 src/game/spoken.ts      what is said for each prompt, answer and round summary
 src/sync/               optional sign-in and sync: merge logic, backend interface, Nhost adapter
 src/ui/                 React screens
+src/ui/theme.ts         dark or light theme; the colours of both are at the top of src/styles.css
 backend/                SQL to create the sync table
 ```
 

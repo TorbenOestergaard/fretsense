@@ -194,16 +194,16 @@ export function Game({ onDone, onQuit }: Props) {
   const ok = run.phase === 'feedback' && !!run.lastResult?.firstTry;
   const answerStyle = (label: string): CellStyle => ({
     shape: 'dot',
-    fill: ok ? '#4fb477' : ACCENT.fill,
-    text: ok ? '#04170b' : ACCENT.text,
+    fill: ok ? 'var(--dot-good)' : ACCENT.fill,
+    text: ok ? 'var(--dot-good-ink)' : ACCENT.text,
     label,
   });
   const quiet = (label: string | undefined, root: boolean): CellStyle => ({
     shape: 'dot',
-    fill: '#2b303b',
-    text: '#aeb5c4',
+    fill: 'var(--dot-quiet)',
+    text: 'var(--dot-quiet-ink)',
     label,
-    stroke: root ? '#8a93a6' : undefined,
+    stroke: root ? 'var(--dot-quiet-edge)' : undefined,
     opacity: 0.95,
   });
 

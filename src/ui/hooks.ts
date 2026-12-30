@@ -3,6 +3,7 @@ import { mic, type MicState } from '../audio/mic';
 import type { Frame } from '../audio/pitch';
 import { progressStore, type ProgressData } from '../game/progress';
 import { sync, type SyncState } from '../sync/sync';
+import { getTheme, subscribeTheme, type Theme } from './theme';
 
 export function useProgress(): ProgressData {
   return useSyncExternalStore(progressStore.subscribe, progressStore.get);
@@ -14,6 +15,10 @@ export function useSync(): SyncState {
 
 export function useMicState(): MicState {
   return useSyncExternalStore(mic.subscribe, mic.getState);
+}
+
+export function useTheme(): Theme {
+  return useSyncExternalStore(subscribeTheme, getTheme);
 }
 
 /** Latest audio frame, re-rendering at most once per animation frame. */

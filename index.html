@@ -4,6 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
+    <script>
+      // Before the first paint, so a light page never flashes dark. The rest is in src/ui/theme.ts.
+      try {
+        if (localStorage.getItem('fretsense.theme.v1') === 'light') document.documentElement.dataset.theme = 'light';
+      } catch {}
+    </script>
     <title>Fretsense</title>
   </head>
   <body>

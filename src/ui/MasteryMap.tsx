@@ -13,28 +13,31 @@ import { Fretboard } from './Fretboard';
 
 /**
  * Status colours, a traffic light: Shaky red, Learning orange, Solid yellow, Instant green.
- * `ink` is the same colour for text on the dark background (status names in lists).
+ * `ink` is the same colour for text on a panel (status names in lists).
+ * The values are in styles.css, one set per theme.
  */
 export const MASTERY_COLORS = [
-  { fill: '#232730', text: '#7f8798', ink: '#929aab' },
-  { fill: '#8f3d3d', text: '#ffe6e3', ink: '#ee7b70' },
-  { fill: '#c4651c', text: '#fff2de', ink: '#f0944a' },
-  { fill: '#e2c93a', text: '#2b2305', ink: '#ecd655' },
-  { fill: '#3c9a5f', text: '#e8fff1', ink: '#5fc488' },
+  { fill: 'var(--s0)', text: 'var(--s0-on)', ink: 'var(--s0-ink)' },
+  { fill: 'var(--s1)', text: 'var(--s1-on)', ink: 'var(--s1-ink)' },
+  { fill: 'var(--s2)', text: 'var(--s2-on)', ink: 'var(--s2-ink)' },
+  { fill: 'var(--s3)', text: 'var(--s3-on)', ink: 'var(--s3-ink)' },
+  { fill: 'var(--s4)', text: 'var(--s4-on)', ink: 'var(--s4-ink)' },
 ];
 
 /** The app's accent (selected chips, answer and root dots). Kept apart from the status colours. */
-export const ACCENT = { fill: '#a99bff', text: '#14103a' };
+export const ACCENT = { fill: 'var(--accent)', text: 'var(--accent-ink)' };
 
 export type MapView = 'status' | 'time';
 
 const seconds = (ms: number) => (ms / 1000).toFixed(1);
 
-/** One hue, brighter the slower: the cells that stand out are the ones costing you time. */
+/** One hue, further from the background the slower: the cells that stand out are the ones costing you time. */
 export function timeColor(ms: number): { fill: string; text: string } {
   const u = Math.min(1, Math.max(0, (ms - 1500) / 6500));
-  const mix = (a: number, b: number) => Math.round(a + (b - a) * u);
-  return { fill: `rgb(${mix(34, 122)}, ${mix(44, 184)}, ${mix(60, 255)})`, text: u > 0.55 ? '#06131f' : '#cfe2f7' };
+  return {
+    fill: `color-mix(in srgb, var(--time-slow) ${Math.round(u * 100)}%, var(--time-fast))`,
+    text: u > 0.55 ? 'var(--time-slow-on)' : 'var(--time-fast-on)',
+  };
 }
 
 function styleFor(stat: ItemStat | undefined, view: MapView, name: string) {
