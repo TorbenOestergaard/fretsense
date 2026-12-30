@@ -124,8 +124,8 @@ describe('phrases', () => {
   it('are spoken once per box', () => {
     const scheduler = makeScheduler();
     const asked = Array.from({ length: 5 }, () => scheduler.next());
-    expect(introWords(asked[0], true)).toMatch(/^G major, position 1\. Root, then (\w+, ){3}(third|fifth)\.$/);
-    expect(introWords(asked[4], false)).toMatch(/^Position 3\. Same phrase\. Root, then /);
+    expect(introWords(asked[0], true).join(' ')).toMatch(/^G major\. Position 1\. Root, then (\w+\. ){3}(Third|Fifth)\.$/);
+    expect(introWords(asked[4], false).join(' ')).toMatch(/^Position 3\. Same phrase\. Root, then /);
     expect(promptWords(asked[0], null)).toBeNull();
     expect(repeatWords(asked[3], null)[0]).toMatch(/^(Third|Fifth)\.$/);
   });

@@ -33,7 +33,7 @@ export function Progress() {
     const url = URL.createObjectURL(new Blob([JSON.stringify(file)], { type: 'application/json' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = `fretsense-progress-${dayKey(Date.now())}.json`;
+    link.download = `neckwhere-progress-${dayKey(Date.now())}.json`;
     link.click();
     URL.revokeObjectURL(url);
     setBackupNote(`Saved ${file.events.length} answers to your downloads folder.`);
@@ -48,7 +48,7 @@ export function Progress() {
       sync.requestSync(0);
       setBackupNote(`Backup merged in: ${progressStore.get().events.length - before} answers added, nothing removed.`);
     } catch {
-      setBackupNote('That file is not a Fretsense backup.');
+      setBackupNote('That file is not a Neckwhere backup.');
     }
   };
 

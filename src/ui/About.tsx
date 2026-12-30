@@ -11,9 +11,9 @@ export function About() {
   return (
     <main className="page-body">
       <section className="panel prose">
-        <h1>About Fretsense</h1>
+        <h1>About Neckwhere</h1>
         <p>
-          Fretsense is a fretboard memorisation trainer that listens to your guitar. It asks for a note, you play it on the real instrument, and the
+          Neckwhere is a fretboard memorisation trainer that listens to your guitar. It asks for a note, you play it on the real instrument, and the
           microphone checks it, with no cable or audio interface. It covers standard tuning, from the open strings to fret 12.
         </p>
         <ul className="tips">
