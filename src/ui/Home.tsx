@@ -5,7 +5,7 @@ import { SCALES, SCALE_IDS, STRING_NAMES, buildScale, parseNote, positionsOf } f
 import { positionFrets } from './Game';
 import { useMicState, useProgress } from './hooks';
 import { hrefOf } from './route';
-import { ScaleBoard, type ScaleBoardDesign } from './ScaleBoard';
+import { ScaleBoard } from './ScaleBoard';
 import { MasteryMap, PositionGrid } from './MasteryMap';
 
 const MODES: { id: Mode; title: string; blurb: string }[] = [
@@ -22,10 +22,9 @@ const HELP: { id: PositionHelp; label: string }[] = [
 
 interface Props {
   onStart: () => void;
-  design?: ScaleBoardDesign;
 }
 
-export function Home({ onStart, design = 'chord' }: Props) {
+export function Home({ onStart }: Props) {
   const data = useProgress();
   const micState = useMicState();
   const { settings } = data;
@@ -136,7 +135,7 @@ export function Home({ onStart, design = 'chord' }: Props) {
                   ))}
                 </div>
               </div>
-              <ScaleBoard scale={scale} boxes={boxes} selected={settings.positions} lit={litBox} onLight={setLitBox} onToggle={togglePosition} design={design} />
+              <ScaleBoard scale={scale} boxes={boxes} selected={settings.positions} lit={litBox} onLight={setLitBox} onToggle={togglePosition} />
               <div className="option">
                 <span className="option-label">Show on the board while asking</span>
                 <div className="chips">

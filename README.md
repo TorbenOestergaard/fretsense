@@ -48,8 +48,9 @@ seven degrees, and with all five boxes a round is never shorter than 35. The roo
 shown when the box changes, so repeating a single box asks for it once. It tracks *this degree in this box of this scale type*, independent of
 key. Minor boxes are numbered from the one with the root under the first finger on the low E
 string. The Practice page shows the chosen scale over the whole neck, from
-the open strings to fret 12, with interval and note name in each circle and the roots in green. Each
-position names its CAGED shape, and pointing at one lights it up on the neck. A position that runs past
+the open strings to fret 12, with interval and note name in each circle and the roots in green. The positions
+lie as bars over the frets they cover, each with its CAGED shape: point at one to light it up, click it
+to switch it on or off for the round. A position that runs past
 fret 12 is cut off there and its lower octave is shown fainter by the nut. You choose what the board shows while asking: the scale shape, the roots only, or
 nothing.
 

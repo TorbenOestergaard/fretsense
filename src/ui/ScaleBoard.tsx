@@ -3,9 +3,6 @@ import { MAX_FRET, fretMidi, pcOf, positionOnNeck, scaleNoteFor, type Scale, typ
 import { Fretboard, type CellStyle } from './Fretboard';
 import { positionFrets, positionTitle } from './Game';
 
-/** Proposals under discussion; the ones not chosen go away again. */
-export type ScaleBoardDesign = 'calm' | 'chord' | 'zones';
-
 interface Props {
   scale: Scale;
   boxes: ScalePosition[];
@@ -15,17 +12,14 @@ interface Props {
   lit: number | null;
   onLight: (index: number | null) => void;
   onToggle: (index: number) => void;
-  design: ScaleBoardDesign;
 }
 
 // Colours live in styles.css, so that they can follow the theme.
 const ROOT = 'var(--note-root)';
 const ROOT_INK = 'var(--note-root-ink)';
-const CHORD = 'var(--note-chord)';
-const LIGHT = 'var(--note-lit)';
 
 /** The chosen scale from the open strings to fret 12, every note as interval and name. */
-export function ScaleBoard({ scale, boxes, selected, lit, onLight, onToggle, design }: Props) {
+export function ScaleBoard({ scale, boxes, selected, lit, onLight, onToggle }: Props) {
   const litBox = lit === null ? null : boxes[lit];
   const litCells = new Map(litBox ? positionOnNeck(litBox).map((c) => [`${c.string}:${c.fret}`, c]) : []);
   const inRound = new Set(boxes.filter((b) => selected[b.index]).flatMap((b) => positionOnNeck(b).map((c) => `${c.string}:${c.fret}`)));
@@ -44,21 +38,19 @@ export function ScaleBoard({ scale, boxes, selected, lit, onLight, onToggle, des
     if (!note) return null;
     const key = `${string}:${fret}`;
     const root = note.degree === '1';
-    const chordTone = design === 'chord' && /[35]$/.test(note.degree);
     const style: CellStyle = {
       shape: 'note',
       label: note.degree,
       sub: note.name,
-      fill: root ? ROOT : chordTone ? CHORD : 'var(--note)',
-      text: root ? ROOT_INK : chordTone ? 'var(--note-chord-ink)' : design === 'chord' ? 'var(--muted)' : 'var(--text)',
-      stroke: root ? ROOT : chordTone ? CHORD : 'var(--note-edge)',
+      fill: root ? ROOT : 'var(--note)',
+      text: root ? ROOT_INK : 'var(--text)',
+      stroke: root ? ROOT : 'var(--note-edge)',
     };
-    if (!litBox) return design === 'zones' && !inRound.has(key) ? { ...style, opacity: 0.3 } : style;
+    // At rest, notes outside every position in the round step back.
+    if (!litBox) return inRound.has(key) ? style : { ...style, opacity: 0.3 };
     const hit = litCells.get(key);
     if (!hit) return { ...style, opacity: 0.22 };
     if (hit.copy) return { ...style, opacity: 0.6 };
-    if (design === 'calm') return { ...style, stroke: LIGHT, strokeWidth: 4 };
-    if (design === 'chord') return { ...style, glow: root ? ROOT : 'var(--note-glow)', stroke: root ? ROOT : LIGHT, strokeWidth: 2 };
     return { ...style, stroke: root ? ROOT : 'var(--accent)', strokeWidth: 2.5 };
   };
 
@@ -67,11 +59,11 @@ export function ScaleBoard({ scale, boxes, selected, lit, onLight, onToggle, des
     <div className="scale-board">
       <div className="scale-scroll" ref={scroller}>
         <div>
-          {design === 'zones' && <Zones boxes={boxes} selected={selected} lit={lit} onLight={onLight} onToggle={onToggle} />}
+          <Zones boxes={boxes} selected={selected} lit={lit} onLight={onLight} onToggle={onToggle} />
           <Fretboard
             label={`${scale.name} from the open strings to fret ${MAX_FRET}${litBox ? `, position ${litBox.index + 1} lit up` : ''}`}
             row={46}
-            band={design === 'zones' && litBox ? { lo: litBox.lo, hi: Math.min(litBox.hi, MAX_FRET) } : null}
+            band={litBox ? { lo: litBox.lo, hi: Math.min(litBox.hi, MAX_FRET) } : null}
             cell={cell}
           />
         </div>
@@ -83,16 +75,9 @@ export function ScaleBoard({ scale, boxes, selected, lit, onLight, onToggle, des
             {clipped && '. It runs past fret 12; the fainter notes by the nut are the same shape an octave lower.'}
           </span>
         ) : (
-          <>
-            <span className="scale-key">
-              <i style={{ background: ROOT }} /> root
-            </span>
-            {design === 'chord' && (
-              <span className="scale-key">
-                <i style={{ background: CHORD }} /> 3rd and 5th
-              </span>
-            )}
-          </>
+          <span className="scale-key">
+            <i style={{ background: ROOT }} /> root
+          </span>
         )}
       </p>
     </div>

@@ -11,8 +11,6 @@ export interface CellStyle {
   strokeWidth?: number;
   /** Second line, in a 'note'. */
   sub?: string;
-  /** Soft light around a 'note', in this colour. */
-  glow?: string;
 }
 
 interface Props {
@@ -108,10 +106,7 @@ export function Fretboard({ cell, highlightString = null, onCellClick, label, ma
             return (
               <g key={`${s}-${f}`} opacity={style.opacity ?? 1}>
                 {style.shape === 'note' ? (
-                  <>
-                    {style.glow && <circle cx={x} cy={y} r={ROW * 0.5} fill={style.glow} className="fb-glow" />}
-                    <circle cx={x} cy={y} r={ROW * 0.43} fill={style.fill} stroke={style.stroke ?? 'none'} strokeWidth={style.strokeWidth ?? 1.5} />
-                  </>
+                  <circle cx={x} cy={y} r={ROW * 0.43} fill={style.fill} stroke={style.stroke ?? 'none'} strokeWidth={style.strokeWidth ?? 1.5} />
                 ) : style.shape === 'dot' ? (
                   <circle cx={x} cy={y} r={14} fill={style.fill} stroke={style.stroke ?? 'none'} strokeWidth={2.5} />
                 ) : (

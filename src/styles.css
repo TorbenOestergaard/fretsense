@@ -1136,20 +1136,12 @@ button:disabled {
   --note-edge: #4a5263;
   --note-root: #9be8b0;
   --note-root-ink: #0f2a18;
-  --note-chord: #cfd4df;
-  --note-chord-ink: #171a21;
-  --note-lit: #ffffff;
-  --note-glow: #ffffff;
 }
 :root[data-theme='light'] {
   --note: #ffffff;
   --note-edge: #a3abba;
   --note-root: #7fdc9b;
   --note-root-ink: #0f2a18;
-  --note-chord: #4a5263;
-  --note-chord-ink: #ffffff;
-  --note-lit: #5b48d0;
-  --note-glow: #8b7bf0;
 }
 .scale-board {
   min-width: 0;
@@ -1189,9 +1181,6 @@ button:disabled {
   font-size: 12.5px;
   font-weight: 600;
   opacity: 0.8;
-}
-.fb-glow {
-  filter: blur(5px);
 }
 .chip-shape {
   margin-left: 4px;
