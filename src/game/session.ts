@@ -117,10 +117,14 @@ export class Session {
     if (this.question.targets.includes(midi)) this.resolve(t, true, midi);
   }
 
-  /** A note has been held long enough to count as a deliberate answer. */
-  noteHeld(midi: number, t: number) {
+  /**
+   * A note has been held long enough to count as a deliberate answer. `since` is when it was
+   * played: a note from before the question (the root that opened the box, above all) is still
+   * ringing, not an answer.
+   */
+  noteHeld(midi: number, t: number, since = t) {
     if (this.waiting || (this.phase !== 'asking' && this.phase !== 'revealed')) return;
-    if (t - this.askedAt < MIN_REACTION_MS) return;
+    if (since - this.askedAt < MIN_REACTION_MS) return;
     if (this.question.targets.includes(midi)) return;
     if (pcOf(midi) === this.question.pc) {
       // Same note name in another octave: a different string, or the detector slipped an octave.

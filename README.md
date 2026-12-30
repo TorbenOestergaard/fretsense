@@ -149,7 +149,8 @@ events.
 - A gate compares the level with a running estimate of the room noise, so a quiet unplugged
   electric is separated from silence without a fixed threshold.
 - `NoteTracker` turns the pitch stream into one event per pluck. A note still ringing from the
-  previous answer can never answer the next question, a fading note does not re-trigger, and
+  previous answer, or from the root that opened a box, never counts as right or wrong for the
+  next question. A fading note does not re-trigger, also not after a spoken prompt, and
   the same pitch plucked again (C on the low E string, then C on the A string) counts twice.
 
 ### What a microphone cannot know
