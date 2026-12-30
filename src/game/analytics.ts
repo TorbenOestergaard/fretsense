@@ -10,7 +10,7 @@ export interface Bucket {
   n: number;
   /** First-try answers. */
   ok: number;
-  /** Average time of first-try answers in ms, or null if there were none. */
+  /** Average time of timed first-try answers in ms, or null if there were none. */
   avgMs: number | null;
 }
 
@@ -25,14 +25,17 @@ export function eventsFor(events: AnswerEvent[], mode: Mode, filter: NoteFilter 
 
 export function bucketOf(events: AnswerEvent[]): Bucket {
   let ok = 0;
+  let timed = 0;
   let sum = 0;
   for (const e of events) {
     if (e.ok) {
       ok++;
+      if (e.ut) continue; // phrases are not about speed
+      timed++;
       sum += e.ms;
     }
   }
-  return { n: events.length, ok, avgMs: ok ? sum / ok : null };
+  return { n: events.length, ok, avgMs: timed ? sum / timed : null };
 }
 
 /** Group events by a key; events for which the key function returns null are left out. */

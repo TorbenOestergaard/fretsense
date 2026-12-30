@@ -44,7 +44,7 @@ export function Game({ onDone, onQuit }: Props) {
     const onResult = (result: AnswerResult) => {
       const q = result.question;
       const outcome = progressStore.record(
-        { mode: q.mode, key: q.key, pc: q.pc, string: result.string, fret: result.fret, firstTry: result.firstTry, ms: result.ms, spoken: result.spoken },
+        { mode: q.mode, key: q.key, pc: q.pc, string: result.string, fret: result.fret, firstTry: result.firstTry, ms: result.ms, spoken: result.spoken, untimed: !!q.phrase },
         Date.now(),
       );
       const existing = totals.current.changes.find((c) => c.key === q.key);
@@ -68,6 +68,8 @@ export function Game({ onDone, onQuit }: Props) {
   /** The stage (question and phase) that was last announced, so each is announced once. */
   const announced = useRef<string | null>(null);
   const spoken = useRef<{ index: number; prompt: SpokenPrompt | null } | null>(null);
+  /** Results already ticked, so the notes inside a phrase, which have no feedback pause, tick too. */
+  const ticked = useRef(0);
   const previousQuestion = useRef<Question | null>(null);
   const lastHint = useRef<Hint | null>(null);
 
@@ -125,6 +127,11 @@ export function Game({ onDone, onQuit }: Props) {
     if (run.hint && run.hint !== lastHint.current && run.hint.kind !== 'octave' && speak) voice.thud();
     lastHint.current = run.hint;
 
+    if (run.results.length > ticked.current) {
+      ticked.current = run.results.length;
+      if (speak && run.phase === 'asking') voice.tick();
+    }
+
     const stage = `${run.index}:${run.phase}`;
     if (announced.current === stage) return;
     announced.current = stage;
@@ -161,7 +168,8 @@ export function Game({ onDone, onQuit }: Props) {
   useEffect(() => {
     if (!finished) return;
     const firstTries = run.results.filter((r) => r.firstTry);
-    const avgMs = firstTries.length ? firstTries.reduce((sum, r) => sum + r.ms, 0) / firstTries.length : 0;
+    // A phrase round is not about speed, so it has no average time.
+    const avgMs = firstTries.length && !run.question.phrase ? firstTries.reduce((sum, r) => sum + r.ms, 0) / firstTries.length : 0;
     if (voice.active) voice.say([summaryWords(run.results.length, firstTries.length, avgMs)]);
     progressStore.addSession({
       t: Date.now(),
@@ -188,6 +196,7 @@ export function Game({ onDone, onQuit }: Props) {
 
   const q = run.question;
   const position = q.position;
+  const phrase = q.phrase;
   const intro = run.phase === 'intro';
   const showAnswer = run.phase === 'revealed' || run.phase === 'feedback';
   const shortName = scale ? q.noteName : pcName(q.pc, 'sharp');
@@ -264,11 +273,12 @@ export function Game({ onDone, onQuit }: Props) {
         <p className={intro ? 'prompt-note prompt-note-intro' : 'prompt-note'} key={`${run.index}${intro ? 'i' : ''}`}>
           {intro && position ? positionTitle(position) : q.prompt}
         </p>
+        {phrase && <PhraseLine run={run} />}
         <p className="prompt-string">
           {position ? (
             intro ? (
               <>
-                Play the <strong>root</strong> inside the box to begin
+                Play the <strong>root</strong> {phrase ? (phrase.repeat ? 'and then the same phrase in this box' : 'and then the phrase') : 'inside the box to begin'}
               </>
             ) : (
               <>anywhere in the box</>
@@ -280,12 +290,14 @@ export function Game({ onDone, onQuit }: Props) {
             </>
           )}
         </p>
-        <div className="countdown" aria-hidden="true">
-          <div
-            key={`${run.index}${intro ? 'i' : ''}`}
-            style={{ animationDuration: `${REVEAL_AFTER_MS}ms`, animationPlayState: run.phase === 'asking' && !run.waiting ? 'running' : 'paused' }}
-          />
-        </div>
+        {!phrase && (
+          <div className="countdown" aria-hidden="true">
+            <div
+              key={`${run.index}${intro ? 'i' : ''}`}
+              style={{ animationDuration: `${REVEAL_AFTER_MS}ms`, animationPlayState: run.phase === 'asking' && !run.waiting ? 'running' : 'paused' }}
+            />
+          </div>
+        )}
         <p className="feedback" role="status">
           <Feedback run={run} shortName={shortName} />
         </p>
@@ -323,6 +335,29 @@ export function Game({ onDone, onQuit }: Props) {
   );
 }
 
+/** The phrase as degrees, with the note names filled in as they are played. */
+function PhraseLine({ run }: { run: Session }) {
+  const { degrees, step } = run.question.phrase!;
+  // In the feedback pause the last note has its result; otherwise the current one is still open.
+  const done = run.phase === 'feedback' ? step + 1 : step;
+  const played = done ? run.results.slice(-done) : [];
+  return (
+    <ol className="phrase" aria-label="Phrase">
+      {degrees.map((degree, i) => {
+        const result = played[i];
+        const now = i === step && !result && run.phase !== 'intro';
+        const state = result ? (result.firstTry ? 'phrase-ok' : 'phrase-miss') : now ? 'phrase-now' : '';
+        return (
+          <li key={i} className={state} aria-current={now ? 'step' : undefined}>
+            <b>{degree}</b>
+            <span>{result?.question.noteName ?? '\u00a0'}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 function Feedback({ run, shortName }: { run: Session; shortName: string }) {
   const q = run.question;
   const inBox = !!q.position;
@@ -336,7 +371,7 @@ function Feedback({ run, shortName }: { run: Session; shortName: string }) {
     if (r.firstTry) {
       return (
         <span className="good">
-          {inBox ? `${q.noteName}` : where} · {(r.ms / 1000).toFixed(1)} s
+          {q.phrase ? `Landed on the ${q.prompt}, ${q.noteName}` : `${inBox ? q.noteName : where} · ${(r.ms / 1000).toFixed(1)} s`}
         </span>
       );
     }

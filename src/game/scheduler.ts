@@ -11,6 +11,7 @@ import {
   type Scale,
   type ScalePosition,
 } from '../music/theory';
+import { buildPhrase, phraseRoundSize, type PhraseStep } from './phrase';
 import { itemKey, noteChoice, positionKey, scoreOf, type ItemStat, type Mode, type Settings } from './progress';
 
 export interface PoolItem {
@@ -20,6 +21,8 @@ export interface PoolItem {
   /** Degree label in the session's key ("3", "♭7"), for scale-position practice. */
   degree?: string;
   position?: ScalePosition;
+  /** Set when this degree is one note of a phrase that is repeated in every selected box. */
+  phrase?: PhraseStep;
 }
 
 export interface Question extends PoolItem {
@@ -138,6 +141,7 @@ const RETRY_GAP = 3;
  * - Scale positions: one box at a time; every degree of the scale once, in random order, then
  *   the next selected box, cycling (with a fresh order each pass) until the round length is
  *   reached. A missed degree is asked again before the box is left.
+ *   Or, with a phrase chosen: the same short phrase in every selected box, then a new phrase.
  */
 export class Scheduler {
   private recent: string[] = [];
@@ -149,6 +153,7 @@ export class Scheduler {
   /** Scale positions: the selected boxes, and how many box passes have been queued so far. */
   private readonly boxes: number[];
   private boxPass = 0;
+  private phrase: string[] = [];
   private lastItem: PoolItem | null = null;
   readonly scale: Scale | null;
   readonly positions: ScalePosition[];
@@ -175,6 +180,23 @@ export class Scheduler {
     return positionRoundSize(this.settings.length, this.scale?.notes.length ?? 1, this.boxes.length).passes;
   }
 
+  /** Queues the current phrase in the next box, after a new phrase when all boxes have had it. */
+  private fillPhrase(kind: 'arpeggio' | 'lick') {
+    const scale = this.scale!;
+    const box = this.boxPass % this.boxes.length;
+    if (box === 0) this.phrase = buildPhrase(scale, kind, this.phrase, this.rng);
+    const position = this.positions[this.boxes[box]];
+    this.boxPass++;
+    const degrees = this.phrase;
+    this.queue = degrees.map((degree, step) => ({
+      string: null,
+      pc: scale.notes.find((n) => n.degree === degree)!.pc,
+      degree,
+      position,
+      phrase: { degrees, step, repeat: box > 0 },
+    }));
+  }
+
   /** Queues every degree of the next box in a fresh random order. */
   private fillBox() {
     const scale = this.scale!;
@@ -195,6 +217,9 @@ export class Scheduler {
 
   /** Number of questions in a round, before any repeats of missed degrees. */
   roundLength(): number {
+    if (this.settings.mode === 'positions' && this.settings.phrase !== 'random') {
+      return phraseRoundSize(this.settings.length, this.settings.phrase, this.boxes.length).questions;
+    }
     if (this.settings.mode === 'positions') return this.boxPasses() * this.scale!.notes.length;
     if (this.settings.mode === 'sweep') {
       const strings = enabledStrings(this.settings).length;
@@ -220,6 +245,8 @@ export class Scheduler {
    */
   requeue(item: Question): boolean {
     if (this.settings.mode === 'sweep') return false;
+    // A phrase keeps its order; the missed degree comes back when the phrase is repeated.
+    if (item.phrase) return false;
     if (this.settings.mode === 'positions') {
       if (this.retried.has(item.key)) return false;
       this.retried.add(item.key);
@@ -252,7 +279,10 @@ export class Scheduler {
   }
 
   private nextInBox(): PoolItem {
-    if (this.queue.length === 0) this.fillBox();
+    if (this.queue.length === 0) {
+      if (this.settings.phrase === 'random') this.fillBox();
+      else this.fillPhrase(this.settings.phrase);
+    }
     return this.queue.shift()!;
   }
 

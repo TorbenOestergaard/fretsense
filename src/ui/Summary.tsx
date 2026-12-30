@@ -12,6 +12,9 @@ interface Props {
 export function Summary({ summary, onAgain }: Props) {
   const data = useProgress();
   const { results } = summary;
+  // Phrases are not about speed: count them instead of timing them.
+  const phrases = results.filter((r) => r.question.phrase?.step === 0 && !r.question.phrase.repeat).length;
+  const boxes = new Set(results.map((r) => r.question.position?.index)).size;
   const firstTries = results.filter((r) => r.firstTry);
   const accuracy = results.length ? Math.round((firstTries.length / results.length) * 100) : 0;
   const avg = firstTries.length ? firstTries.reduce((sum, r) => sum + r.ms, 0) / firstTries.length / 1000 : null;
@@ -38,7 +41,7 @@ export function Summary({ summary, onAgain }: Props) {
     }
   }
   const needsWork = [...worst.values()]
-    .filter((w) => w.missed || w.cost > 4000)
+    .filter((w) => w.missed || (!phrases && w.cost > 4000))
     .sort((a, b) => b.cost - a.cost)
     .slice(0, 5);
 
@@ -61,9 +64,9 @@ export function Summary({ summary, onAgain }: Props) {
           </span>
         </div>
         <div className="tile">
-          <span className="stat-label">Average time</span>
-          <b>{avg === null ? '–' : `${avg.toFixed(1)} s`}</b>
-          <span className="muted small">correct answers</span>
+          <span className="stat-label">{phrases ? 'Phrases' : 'Average time'}</span>
+          <b>{phrases || (avg === null ? '–' : `${avg.toFixed(1)} s`)}</b>
+          <span className="muted small">{phrases ? `each in ${boxes} ${boxes === 1 ? 'position' : 'positions'}` : 'correct answers'}</span>
         </div>
         <div className="tile">
           <span className="stat-label">Best combo</span>
@@ -104,7 +107,7 @@ export function Summary({ summary, onAgain }: Props) {
           </div>
           <div>
             <h2>Needs work</h2>
-            {needsWork.length === 0 && <p className="muted">Nothing slow or missed. These will come up less often.</p>}
+            {needsWork.length === 0 && <p className="muted">{phrases ? 'Nothing missed.' : 'Nothing slow or missed. These will come up less often.'}</p>}
             <ul className="plain">
               {needsWork.map((w) => (
                 <li key={w.label}>
