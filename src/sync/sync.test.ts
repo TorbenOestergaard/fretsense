@@ -42,6 +42,7 @@ function fakeServer() {
           user = null;
           return true;
         },
+        countVisit: async () => {},
       };
     },
   };

@@ -59,7 +59,14 @@ export function About() {
             them to a backup file on the <a href={hrefOf('progress')}>Progress</a> page.
           </li>
           <li>The microphone sound is analysed on your own device. It is not recorded and not sent anywhere.</li>
-          <li>No analytics, no cookies, no ads, no third-party scripts.</li>
+          {sync.available && (
+            <li>
+              Visits are counted as one number per day, only to see whether the site is used. When you are not signed in, opening the site sends “one
+              visit” to the server ({sync.label}). Nothing about you is saved with it, nothing is stored on your device for it, and nothing saved there is
+              sent. As with any request, the server receives your IP address and browser type.
+            </li>
+          )}
+          <li>No cookies, no tracking, no ads, no third-party scripts.</li>
           <li>
             The site is hosted on GitHub Pages. GitHub{' '}
             <a href={PAGES_PRIVACY_URL} {...outside}>

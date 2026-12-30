@@ -2,7 +2,9 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { mic } from './audio/mic';
+import { backend } from './sync/backend';
 import { sync } from './sync/sync';
+import { countVisit } from './sync/visits';
 import './styles.css';
 
 // With ?debug in the URL, expose the audio engine so the whole chain can be driven with
@@ -13,6 +15,7 @@ if (new URLSearchParams(location.search).has('debug')) {
 
 // Optional sync: does nothing unless signed in, and never blocks practice.
 sync.start();
+countVisit(backend);
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
