@@ -1,9 +1,11 @@
+import { useState, type PointerEvent } from 'react';
 import { noteChoice, noteFlags, progressStore, type Mode, type PositionHelp } from '../game/progress';
 import { enabledPositions, positionRoundSize } from '../game/scheduler';
 import { SCALES, SCALE_IDS, STRING_NAMES, buildScale, parseNote, positionsOf } from '../music/theory';
 import { positionFrets } from './Game';
 import { useMicState, useProgress } from './hooks';
 import { hrefOf } from './route';
+import { ScaleBoard, type ScaleBoardDesign } from './ScaleBoard';
 import { MasteryMap, PositionGrid } from './MasteryMap';
 
 const MODES: { id: Mode; title: string; blurb: string }[] = [
@@ -20,9 +22,10 @@ const HELP: { id: PositionHelp; label: string }[] = [
 
 interface Props {
   onStart: () => void;
+  design?: ScaleBoardDesign;
 }
 
-export function Home({ onStart }: Props) {
+export function Home({ onStart, design = 'chord' }: Props) {
   const data = useProgress();
   const micState = useMicState();
   const { settings } = data;
@@ -36,6 +39,12 @@ export function Home({ onStart }: Props) {
   const boxes = positionsOf(scale);
   const selectedBoxes = enabledPositions(settings).length;
   const positionRound = positionRoundSize(settings.length, scale.notes.length, selectedBoxes);
+  /** The position lit up on the board: the one pointed at or focused. */
+  const [litBox, setLitBox] = useState<number | null>(null);
+  // A finger has no hover: the position tapped last stays lit.
+  const unlight = (e: PointerEvent) => {
+    if (e.pointerType !== 'touch') setLitBox(null);
+  };
   const togglePosition = (p: number) => {
     const positions = settings.positions.map((on, i) => (i === p ? !on : on));
     if (positions.some(Boolean)) set({ positions });
@@ -56,7 +65,6 @@ export function Home({ onStart }: Props) {
   return (
     <main className="page-body">
       <section className="panel">
-        <h2>Practice</h2>
         <div className="modes" role="radiogroup" aria-label="Practice mode">
           {MODES.map((m) => (
             <button
@@ -118,13 +126,17 @@ export function Home({ onStart }: Props) {
                       className={settings.positions[box.index] ? 'chip chip-on' : 'chip'}
                       aria-pressed={settings.positions[box.index]}
                       onClick={() => togglePosition(box.index)}
-                      title={box.shape}
+                      onPointerEnter={() => setLitBox(box.index)}
+                      onPointerLeave={unlight}
+                      onFocus={() => setLitBox(box.index)}
+                      onBlur={() => setLitBox(null)}
                     >
-                      {box.index + 1} <span className="chip-sub">{positionFrets(box)}</span>
+                      {box.index + 1} <span className="chip-shape">{box.shape}</span> <span className="chip-sub">{positionFrets(box)}</span>
                     </button>
                   ))}
                 </div>
               </div>
+              <ScaleBoard scale={scale} boxes={boxes} selected={settings.positions} lit={litBox} onLight={setLitBox} onToggle={togglePosition} design={design} />
               <div className="option">
                 <span className="option-label">Show on the board while asking</span>
                 <div className="chips">
@@ -212,9 +224,7 @@ export function Home({ onStart }: Props) {
               <>
                 First time? Do the <a href={hrefOf('mic')}>mic check</a> before your first round: tune up and see that all six open strings are heard.
               </>
-            ) : (
-              'Starting a round asks for microphone access.'
-            )}
+            ) : null}
           </span>
         </div>
         {micState.message && <p className="warn">{micState.message}</p>}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { POSITION_MAX_FRET, SCALES, SCALE_IDS, buildScale, fretsFor, freqToMidi, midiName, midiToFreq, pcName, positionsOf, targetMidis } from './theory';
+import { POSITION_MAX_FRET, SCALES, SCALE_IDS, buildScale, fretMidi, fretsFor, freqToMidi, midiName, midiToFreq, pcName, pcOf, positionOnNeck, positionsOf, targetMidis } from './theory';
 
 describe('fretboard', () => {
   it('places notes on the right frets', () => {
@@ -97,5 +97,15 @@ describe('scale positions', () => {
         }
       }
     }
+  });
+
+  it('cuts a box off at fret 12 and shows its lower octave by the nut', () => {
+    const boxes = positionsOf(buildScale('G', 'major'));
+    expect(positionOnNeck(boxes[0])).toEqual(boxes[0].cells.map((c) => ({ ...c, copy: false })));
+    const last = positionOnNeck(boxes[4]); // frets 11-15
+    const frets = (copy: boolean) => [...new Set(last.filter((c) => c.copy === copy).map((c) => c.fret))].sort((a, b) => a - b);
+    expect(frets(false)).toEqual([11, 12]);
+    expect(frets(true)).toEqual([0, 1, 2, 3]);
+    for (const c of last) expect(pcOf(fretMidi(c.string, c.fret))).toBe(c.pc);
   });
 });

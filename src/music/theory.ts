@@ -253,3 +253,20 @@ export function positionsOf(scale: Scale): ScalePosition[] {
     return { index, shape: `${minor ? box.minorShape : box.shape} shape`, lo: Math.min(...used), hi: Math.max(...used), cells };
   });
 }
+
+export interface NeckCell extends PositionCell {
+  /** The same shape an octave lower, not the frets the round asks for. */
+  copy: boolean;
+}
+
+/**
+ * Where a position lies on a neck drawn from the open strings to `maxFret`. A box that runs past
+ * the end is cut off there, and starts over an octave lower by the nut, so both parts are given.
+ */
+export function positionOnNeck(box: ScalePosition, maxFret = MAX_FRET): NeckCell[] {
+  const own = box.cells.filter((c) => c.fret <= maxFret).map((c) => ({ ...c, copy: false }));
+  if (box.hi <= maxFret) return own;
+  const taken = new Set(own.map((c) => `${c.string}:${c.fret}`));
+  const lower = box.cells.map((c) => ({ ...c, fret: c.fret - 12, copy: true }));
+  return own.concat(lower.filter((c) => c.fret >= 0 && !taken.has(`${c.string}:${c.fret}`)));
+}

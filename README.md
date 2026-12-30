@@ -47,7 +47,10 @@ visited at least once: with one box of a major scale and "20 notes" that is thre
 seven degrees, and with all five boxes a round is never shorter than 35. The root step is only
 shown when the box changes, so repeating a single box asks for it once. It tracks *this degree in this box of this scale type*, independent of
 key. Minor boxes are numbered from the one with the root under the first finger on the low E
-string. You choose what the board shows while asking: the scale shape, the roots only, or
+string. The Practice page shows the chosen scale over the whole neck, from
+the open strings to fret 12, with interval and note name in each circle and the roots in green. Each
+position names its CAGED shape, and pointing at one lights it up on the neck. A position that runs past
+fret 12 is cut off there and its lower octave is shown fainter by the nut. You choose what the board shows while asking: the scale shape, the roots only, or
 nothing.
 
 In every exercise a wrong note does not end the question. After 12 seconds (or Space) the
