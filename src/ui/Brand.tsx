@@ -11,12 +11,12 @@ export function Brand({ onQuit }: { onQuit?: () => void }) {
       {onQuit ? (
         <button className="brand-home" onClick={onQuit} title="Quit the round and go back to Practice">
           {mark}
-          <span className="brand-name">Fretsense</span>
+          <span className="brand-name">Neckwhere</span>
         </button>
       ) : (
         <a className="brand-home" href={hrefOf('practice')} onClick={() => window.scrollTo({ top: 0 })} title="Practice">
           {mark}
-          <span className="brand-name">Fretsense</span>
+          <span className="brand-name">Neckwhere</span>
         </a>
       )}
     </div>

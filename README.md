@@ -1,4 +1,4 @@
-# Fretsense
+# Neckwhere
 
 A fretboard memorisation trainer that listens to your guitar. It asks for a note, you play it on
 the real instrument, and the laptop microphone checks it. No cable or audio interface needed.
@@ -257,7 +257,8 @@ back in. It needs no account and is independent of the server.
 ### Backend setup (Nhost)
 
 The backend is an [Nhost](https://nhost.io) project that can be shared with other apps, so
-everything belonging to this app is prefixed `fretsense_`. Accounts are shared across those apps.
+everything belonging to this app is prefixed `fretsense_`, the app's former name. The tables and the
+localStorage keys keep it, because renaming them would lose saved progress. Accounts are shared across those apps.
 
 1. Put the project's subdomain and region in `src/sync/config.ts`. They are public values, not
    secrets. With an empty subdomain the app builds without sync.

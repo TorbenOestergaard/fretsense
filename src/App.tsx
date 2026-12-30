@@ -58,7 +58,7 @@ export function App() {
 
   useEffect(() => {
     const title = page === 'round' && round?.kind === 'summary' ? 'Round complete' : ROUTE_TITLES[page];
-    document.title = page === 'practice' ? 'Fretsense' : `${title} · Fretsense`;
+    document.title = page === 'practice' ? 'Neckwhere' : `${title} · Neckwhere`;
   }, [page, round]);
   useEffect(() => {
     window.scrollTo({ top: 0 });
@@ -108,7 +108,7 @@ export function App() {
       {page === 'account' && <Account />}
       {page === 'about' && <About />}
       <footer className="app-foot muted small">
-        Fretsense {__APP_VERSION__}
+        Neckwhere {__APP_VERSION__}
         {__APP_COMMIT__ && ` · ${__APP_COMMIT__}`} · <a href={hrefOf('about')}>About</a>
       </footer>
     </div>
