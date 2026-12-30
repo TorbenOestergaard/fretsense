@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { DEFAULT_SETTINGS } from '../game/progress';
+import { Scheduler } from '../game/scheduler';
+import { Session } from '../game/session';
 import { STRING_OPEN_MIDI, midiToFreq } from '../music/theory';
 import { NoteTracker, type NoteEvent } from './noteTracker';
 import { PitchAnalyzer, windowSizeFor, type Frame } from './pitch';
@@ -181,11 +184,77 @@ describe('ducking while the app speaks', () => {
     expect(ons[0]?.midi).toBe(50); // D3, 147 Hz: the "speech", not the guitar
   });
 
+  /** A note at a level that falls slowly, with the microphone ducked from 0.4 s for `ms`. */
+  function ringThrough(ms: number, levelAfter: number) {
+    const tracker = new NoteTracker();
+    const events: NoteEvent[] = [];
+    for (let t = 0; t < 400 + ms + 600; t += 24) {
+      const muted = t >= 400 && t < 400 + ms;
+      const rms = t < 400 ? 0.02 : levelAfter;
+      events.push(...tracker.push({ t, midi: muted ? null : 43, cents: 0, freq: 98, clarity: 0.95, rms, noiseFloor: 0.0003, muted }));
+    }
+    return events.filter((e) => e.type === 'on').length;
+  }
+
+  it('does not take a note that rang through the prompt for a new one, however long the prompt was', () => {
+    for (const ms of [600, 1200, 1800, 3000]) expect(ringThrough(ms, 0.01), `${ms} ms`).toBe(1);
+  });
+
+  it('does hear the same pitch plucked again during the prompt', () => {
+    expect(ringThrough(1800, 0.04)).toBe(2);
+  });
+
   it('hears nothing while ducked, leaves the noise floor alone, and catches a quiet note right after', () => {
     const { frames, ons } = runDucked(withSpeech(), 0.5, 1.8);
     expect(ons.map((e) => e.midi)).toEqual([52]);
     const at = (seconds: number) => frames[Math.round((seconds * SR - SIZE) / HOP)];
     expect(at(1.75).noiseFloor).toBeCloseTo(at(0.45).noiseFloor, 6);
     expect(frames.filter((f) => f.t >= 500 && f.t < 1800).every((f) => f.midi === null)).toBe(true);
+  });
+});
+
+describe('the root that opens a scale box', () => {
+  const ROOT = 43; // G2, low E string fret 3
+  const ROOT_AT = 0.3;
+
+  /** Plays a signal into a real round, wired as the game does it. */
+  function playRound(signal: (target: number) => Float32Array) {
+    const settings = { ...DEFAULT_SETTINGS, mode: 'positions' as const, tonic: 'G', scaleId: 'majorPent' as const, positions: [true, false, false, false, false] };
+    // The first question is picked so that the root itself is not the answer.
+    let seed = 0;
+    let scheduler: Scheduler;
+    let session: Session;
+    do {
+      const rng = makeNoise(++seed);
+      scheduler = new Scheduler(settings, () => undefined, () => Math.min(0.999999, rng() + 0.5));
+      session = new Session(scheduler, scheduler.roundLength(), 0, undefined, true);
+    } while (session.question.targets.includes(ROOT));
+
+    const audio = signal(session.question.targets[0]);
+    const analyzer = new PitchAnalyzer(SIZE, SR);
+    const tracker = new NoteTracker();
+    let hinted = false;
+    for (let end = SIZE; end <= audio.length; end += HOP) {
+      const t = (end / SR) * 1000;
+      for (const e of tracker.push(analyzer.analyze(audio.subarray(end - SIZE, end), t))) {
+        if (e.type === 'on') session.noteOn(e.midi, e.t);
+        else session.noteHeld(e.midi, e.t, e.since);
+      }
+      session.startClock(t);
+      hinted ||= session.hint !== null;
+      if (session.lastResult) break;
+    }
+    return { session, hinted };
+  }
+
+  it('is not taken for a wrong answer to the first degree while it rings on', () => {
+    const { session, hinted } = playRound((target) => render(3, [{ at: ROOT_AT, midi: ROOT }, { at: 2.0, midi: target }]));
+    expect(hinted).toBe(false);
+    expect(session.lastResult).toMatchObject({ firstTry: true, mistakes: 0 });
+  });
+
+  it('is a wrong answer when it is played again', () => {
+    const { session } = playRound((target) => render(4, [{ at: ROOT_AT, midi: ROOT }, { at: 1.5, midi: ROOT }, { at: 2.5, midi: target }]));
+    expect(session.lastResult).toMatchObject({ firstTry: false, mistakes: 1 });
   });
 });
