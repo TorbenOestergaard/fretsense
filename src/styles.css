@@ -10,14 +10,6 @@
   --good: #5fc488;
   --bad: #ee7b70;
   --warn: #e7b25a;
-  --note: #1d212a;
-  --note-edge: #4a5263;
-  --note-root: #9be8b0;
-  --note-root-ink: #0f2a18;
-  --note-chord: #cfd4df;
-  --note-chord-ink: #171a21;
-  --note-lit: #ffffff;
-  --note-glow: #ffffff;
   color-scheme: dark;
 }
 
@@ -1139,6 +1131,16 @@ button:disabled {
 }
 
 /* Scale over the whole neck, on the Practice page */
+:root {
+  --note: #1d212a;
+  --note-edge: #4a5263;
+  --note-root: #9be8b0;
+  --note-root-ink: #0f2a18;
+  --note-chord: #cfd4df;
+  --note-chord-ink: #171a21;
+  --note-lit: #ffffff;
+  --note-glow: #ffffff;
+}
 :root[data-theme='light'] {
   --note: #ffffff;
   --note-edge: #a3abba;
