@@ -90,7 +90,7 @@ export function Game({ onDone, onQuit }: Props) {
   useEffect(() => {
     const offNote = mic.onNote((event) => {
       if (event.type === 'on') run.noteOn(event.midi, event.t);
-      else run.noteHeld(event.midi, event.t);
+      else run.noteHeld(event.midi, event.t, event.since);
       rerender();
     });
     const timer = setInterval(() => {
