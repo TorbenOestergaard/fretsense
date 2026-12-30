@@ -102,7 +102,8 @@ function Zones({ boxes, selected, lit, onLight, onToggle }: Pick<Props, 'boxes' 
             onPointerEnter={() => onLight(b.index)}
             onPointerLeave={(e) => e.pointerType !== 'touch' && onLight(null)}
           >
-            {b.index + 1} · {b.shape}
+            {/* A bar cut down to one fret has no room for the word. */}
+            {b.index + 1} · {b.lo < MAX_FRET ? b.shape : b.shape.replace(' shape', '')}
             {b.hi > MAX_FRET && ' →'}
           </button>
         );
