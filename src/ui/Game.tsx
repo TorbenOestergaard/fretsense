@@ -74,7 +74,8 @@ export function Game({ onDone, onQuit }: Props) {
   const lastHint = useRef<Hint | null>(null);
 
   const toggleVoice = () => {
-    voice.setPrefs({ on: !voice.getState().on });
+    // By what is heard, not by the stored choice: after a failed load this tries again.
+    voice.setPrefs({ on: !voice.active });
     // Switched off while a prompt was being spoken: the question must not wait for it.
     if (!voice.active) run.startClock(performance.now());
     rerender();
@@ -153,6 +154,8 @@ export function Game({ onDone, onQuit }: Props) {
           },
         });
       } else {
+        // Nothing to say for this one: stop what is still being said, or the microphone stays shut.
+        voice.cancel();
         run.startClock(performance.now());
         rerender();
       }
@@ -259,9 +262,9 @@ export function Game({ onDone, onQuit }: Props) {
             e.currentTarget.blur();
             toggleVoice();
           }}
-          disabled={!voiceState.available}
+          disabled={!voiceState.available && !voiceState.failed}
           aria-pressed={voiceState.on && voiceState.available}
-          title={voiceState.available ? 'Spoken prompts (V)' : 'The spoken prompts could not be loaded'}
+          title={voiceState.available ? 'Spoken prompts (V)' : voiceState.failed ? 'The spoken prompts could not be loaded. Click to try again' : 'This browser cannot play the spoken prompts'}
         >
           Voice {voiceState.on && voiceState.available ? 'on' : 'off'}
         </button>

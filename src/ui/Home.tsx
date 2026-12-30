@@ -48,6 +48,16 @@ export function Home({ onStart }: Props) {
   const phraseRound = settings.phrase === 'random' ? null : phraseRoundSize(settings.length, settings.phrase, selectedBoxes);
   /** The position lit up on the board: the one pointed at or focused. */
   const [litBox, setLitBox] = useState<number | null>(null);
+  /** It was lit by its button and not on the board, so the board may scroll to it. */
+  const [reveal, setReveal] = useState(false);
+  const lightFromButton = (p: number) => {
+    setLitBox(p);
+    setReveal(true);
+  };
+  const lightOnBoard = (p: number | null) => {
+    setLitBox(p);
+    setReveal(false);
+  };
   // A finger has no hover: the position tapped last stays lit.
   const unlight = (e: PointerEvent) => {
     if (e.pointerType !== 'touch') setLitBox(null);
@@ -133,9 +143,9 @@ export function Home({ onStart }: Props) {
                       className={settings.positions[box.index] ? 'chip chip-on' : 'chip'}
                       aria-pressed={settings.positions[box.index]}
                       onClick={() => togglePosition(box.index)}
-                      onPointerEnter={() => setLitBox(box.index)}
+                      onPointerEnter={() => lightFromButton(box.index)}
                       onPointerLeave={unlight}
-                      onFocus={() => setLitBox(box.index)}
+                      onFocus={() => lightFromButton(box.index)}
                       onBlur={() => setLitBox(null)}
                     >
                       {box.index + 1} <span className="chip-shape">{box.shape}</span> <span className="chip-sub">{positionFrets(box)}</span>
@@ -143,7 +153,7 @@ export function Home({ onStart }: Props) {
                   ))}
                 </div>
               </div>
-              <ScaleBoard scale={scale} boxes={boxes} selected={settings.positions} lit={litBox} onLight={setLitBox} onToggle={togglePosition} />
+              <ScaleBoard scale={scale} boxes={boxes} selected={settings.positions} lit={litBox} reveal={reveal} onLight={lightOnBoard} onToggle={togglePosition} />
               <div className="option">
                 <span className="option-label">What to play</span>
                 <div className="chips">

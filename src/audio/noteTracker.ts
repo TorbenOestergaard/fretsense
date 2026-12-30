@@ -41,7 +41,7 @@ export class NoteTracker {
   private candidate: number | null = null;
   private candidateCount = 0;
   private missCount = 0;
-  private lost: { midi: number; t: number; rms: number } | null = null;
+  private lost: { midi: number; t: number; rms: number; deaf?: boolean; silent?: number } | null = null;
   private lastT = 0;
 
   constructor(private readonly opts: TrackerOptions = DEFAULT_TRACKER) {}
@@ -63,13 +63,23 @@ export class NoteTracker {
       // Deaf while the app speaks. The note that was ringing probably still is afterwards, so set
       // it aside, and do not let the deaf time count against recognising it when it comes back.
       if (this.current) {
-        this.lost = { midi: this.current.midi, t: frame.t, rms: this.current.lastRms };
+        this.lost = { midi: this.current.midi, t: frame.t, rms: this.current.lastRms, deaf: true };
         this.current = null;
-      } else if (this.lost) this.lost.t += elapsed;
+      } else if (this.lost) {
+        this.lost.t += elapsed;
+        this.lost.deaf = true;
+        this.lost.silent = 0;
+      }
       this.candidate = null;
       this.candidateCount = 0;
       this.missCount = 0;
       return events;
+    }
+
+    // It did not ring through the prompt after all: the same pitch is a new pluck from here on.
+    if (this.lost?.deaf && frame.midi !== this.lost.midi) {
+      this.lost.silent = (this.lost.silent ?? 0) + 1;
+      if (this.lost.silent >= this.opts.releaseFrames * 2) this.lost = null;
     }
 
     const cur = this.current;

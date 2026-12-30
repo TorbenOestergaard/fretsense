@@ -204,6 +204,19 @@ describe('ducking while the app speaks', () => {
     expect(ringThrough(1800, 0.04)).toBe(2);
   });
 
+  it('does hear the same pitch at the same level when the note had died out during the prompt', () => {
+    const tracker = new NoteTracker();
+    const ons: number[] = [];
+    for (let t = 0; t < 2800; t += 24) {
+      const muted = t >= 400 && t < 1800;
+      const sounds = t < 400 || t >= 2200;
+      const frame = { t, midi: sounds ? 43 : null, cents: 0, freq: 98, clarity: 0.95, rms: sounds ? 0.02 : 0.0003, noiseFloor: 0.0003, muted };
+      for (const e of tracker.push(frame)) if (e.type === 'on') ons.push(e.t);
+    }
+    expect(ons).toHaveLength(2);
+    expect(ons[1]).toBeGreaterThan(2200);
+  });
+
   it('hears nothing while ducked, leaves the noise floor alone, and catches a quiet note right after', () => {
     const { frames, ons } = runDucked(withSpeech(), 0.5, 1.8);
     expect(ons.map((e) => e.midi)).toEqual([52]);

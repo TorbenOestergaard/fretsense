@@ -192,7 +192,7 @@ export function scaleNoteFor(scale: Scale, pc: number): ScaleNote | undefined {
 // of the minor pentatonic).
 //
 // Every box is played as low on the neck as it goes, so a box that fits by the open strings is
-// there and not at fret 12. Position 1 is therefore not always the lowest one.
+// there and not at fret 12, unless it would lose its shape there. Position 1 is therefore not always the lowest one.
 
 /** Highest fret drawn in position practice; the upper boxes of some keys reach past fret 12. */
 export const POSITION_MAX_FRET = 15;
@@ -247,9 +247,15 @@ export function positionsOf(scale: Scale): ScalePosition[] {
     // The frets the box actually uses (a pentatonic box is narrower than its parent scale's).
     const lowest = Math.min(...window.map((c) => c.fret));
     // Fret -1 still counts as by the open strings: see behindNut.
-    const shift = -12 * Math.floor((lowest + 1) / 12);
+    let shift = -12 * Math.floor((lowest + 1) / 12);
     const at = (k: number) => window.map((c) => ({ ...c, fret: c.fret + k }));
-    const cells = behindNut(at(shift));
+    let cells = behindNut(at(shift));
+    // A pentatonic box that loses a note there has lost its shape: with two notes per string, moving
+    // the others down a string turns it into the next box. Those are played an octave up.
+    if (scale.notes.length === 5 && cells.length < window.length) {
+      shift += 12;
+      cells = at(shift);
+    }
     const up = at(shift + 12);
     const used = cells.map((c) => c.fret);
     return {

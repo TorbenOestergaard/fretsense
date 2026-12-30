@@ -14,7 +14,8 @@ export function About() {
         <h1>About Neckwhere</h1>
         <p>
           Neckwhere is a fretboard memorisation trainer that listens to your guitar. It asks for a note, you play it on the real instrument, and the
-          microphone checks it, with no cable or audio interface. It covers standard tuning, from the open strings to fret 12.
+          microphone checks it, with no cable or audio interface. It covers standard tuning, from the open strings to fret 12 (fret 15 for
+          scale positions).
         </p>
         <ul className="tips">
           <li>
@@ -24,7 +25,7 @@ export function About() {
             <b>Note finder:</b> find a given note on a given string. The notes you are slow on or miss come back more often.
           </li>
           <li>
-            <b>Scale positions:</b> find the degrees of a scale inside each of its five positions.
+            <b>Scale positions:</b> play the same short phrase, or single degrees, in each of the five positions of a scale.
           </li>
         </ul>
         <p>

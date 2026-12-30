@@ -10,6 +10,8 @@ interface Props {
   selected: boolean[];
   /** The position to light up, or null. */
   lit: number | null;
+  /** Bring the lit position into view. Not when it was lit on the board: that would move it away from the pointer. */
+  reveal: boolean;
   onLight: (index: number | null) => void;
   onToggle: (index: number) => void;
 }
@@ -19,7 +21,7 @@ const ROOT = 'var(--note-root)';
 const ROOT_INK = 'var(--note-root-ink)';
 
 /** The chosen scale from the open strings to fret 15, every note as interval and name. */
-export function ScaleBoard({ scale, boxes, selected, lit, onLight, onToggle }: Props) {
+export function ScaleBoard({ scale, boxes, selected, lit, reveal, onLight, onToggle }: Props) {
   const litBox = lit === null ? null : boxes[lit];
   const keys = (cells: PositionCell[] = []) => cells.map((c) => `${c.string}:${c.fret}`);
   const litCells = new Set(keys(litBox?.cells));
@@ -31,9 +33,9 @@ export function ScaleBoard({ scale, boxes, selected, lit, onLight, onToggle }: P
   const middle = litBox && (litBox.hi + litBox.lo) / 2;
   useEffect(() => {
     const el = scroller.current;
-    if (!el || middle === null) return;
+    if (!el || middle === null || !reveal) return;
     el.scrollTo({ left: el.scrollWidth * (0.1 + (0.9 * middle) / POSITION_MAX_FRET) - el.clientWidth / 2, behavior: 'smooth' });
-  }, [middle]);
+  }, [middle, reveal]);
 
   const cell = (string: number, fret: number): CellStyle | null => {
     const note = scaleNoteFor(scale, pcOf(fretMidi(string, fret)));

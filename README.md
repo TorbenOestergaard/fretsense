@@ -62,7 +62,8 @@ string. The Practice page shows the chosen scale over the whole neck, from
 the open strings to fret 15, with interval and note name in each circle and the roots in green. The
 positions lie as bars over the frets they cover, each with its CAGED shape: point at one to light it
 up, click it to switch it on or off for the round. Every position is practised as low on the neck as
-it goes, so one that fits by the open strings is there and not at fret 12. You choose what the board shows while asking: the scale shape, the roots only, or
+it goes, so one that fits by the open strings is there and not at fret 12 (except a pentatonic box that would
+lose its shape there, such as position 1 of E flat minor). You choose what the board shows while asking: the scale shape, the roots only, or
 nothing.
 
 In every exercise a wrong note does not end the question. After 12 seconds (or Space) the

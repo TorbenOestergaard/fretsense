@@ -21,6 +21,8 @@ export interface VoicePrefs {
 export interface VoiceState extends VoicePrefs {
   /** The browser can play sound, and the clips have not failed to load. */
   available: boolean;
+  /** The clips failed to load. Switching voice on tries again. */
+  failed: boolean;
 }
 
 interface SayOptions {
@@ -272,7 +274,7 @@ class VoiceEngine {
   }
 
   private makeState(): VoiceState {
-    return { ...this.prefs, available: typeof AudioContext !== 'undefined' && !this.failed };
+    return { ...this.prefs, available: typeof AudioContext !== 'undefined' && !this.failed, failed: this.failed };
   }
 
   private publish() {

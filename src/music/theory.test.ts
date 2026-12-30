@@ -108,6 +108,23 @@ describe('scale positions', () => {
     expect(perString(box('G', 4))).toEqual([[0, 2, 3], [0, 2, 3], [0, 2, 4], [0, 2], [0, 1, 3], [0, 2, 3]]);
   });
 
+  it('keeps the shape of a pentatonic box that starts right behind the nut', () => {
+    const first = positionsOf(buildScale('Eb', 'minorPent'))[0];
+    expect([first.lo, first.hi]).toEqual([11, 14]);
+    expect(first.cells[0]).toMatchObject({ string: 0, fret: 11, degree: '1' });
+    // The usual open position of E major pentatonic keeps all its notes, and stays.
+    expect(frets('E', 'majorPent')[0]).toEqual([0, 4]);
+  });
+
+  it('never gives two positions the same notes', () => {
+    for (const id of SCALE_IDS) {
+      for (const tonic of SCALES[id].tonics) {
+        const shapes = positionsOf(buildScale(tonic, id)).map((b) => b.cells.map((c) => `${c.string}:${c.fret}`).join(' '));
+        expect(new Set(shapes).size, `${tonic} ${id}`).toBe(5);
+      }
+    }
+  });
+
   it('gives the same box an octave up only where all of it fits', () => {
     const boxes = positionsOf(buildScale('C', 'major'));
     expect(boxes.map((b) => b.octaveUp.length > 0)).toEqual([false, false, true, false, false]);
