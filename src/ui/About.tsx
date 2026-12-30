@@ -2,6 +2,7 @@ import { useSync } from './hooks';
 import { hrefOf } from './route';
 
 export const REPO_URL = 'https://github.com/TorbenOestergaard/fretsense';
+const PAGES_PRIVACY_URL = 'https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection';
 
 const outside = { target: '_blank', rel: 'noopener noreferrer' } as const;
 
@@ -13,27 +14,59 @@ export function About() {
         <h1>About Fretsense</h1>
         <p>
           Fretsense is a fretboard memorisation trainer that listens to your guitar. It asks for a note, you play it on the real instrument, and the
-          microphone checks it, with no cable or audio interface. Three exercises (String sweep, Note finder and Scale positions) each keep their own
-          statistics and bring back the notes you are slow on.
+          microphone checks it, with no cable or audio interface. It covers standard tuning, from the open strings to fret 12.
+        </p>
+        <ul className="tips">
+          <li>
+            <b>String sweep:</b> find one note on every string.
+          </li>
+          <li>
+            <b>Note finder:</b> find a given note on a given string. The notes you are slow on or miss come back more often.
+          </li>
+          <li>
+            <b>Scale positions:</b> find the degrees of a scale inside each of its five positions.
+          </li>
+        </ul>
+        <p>
+          Each exercise keeps its own statistics, which you can follow on the <a href={hrefOf('progress')}>Progress</a> page. Prompts can also be spoken, so
+          you can keep your eyes on the fretboard.
         </p>
       </section>
 
+      {sync.available && (
+        <section className="panel prose">
+          <h2>Optional account</h2>
+          <p>
+            You can use everything without an account. If you <a href={hrefOf('account')}>create one</a>, your progress is saved on a server as well, so it
+            follows you between browsers and computers.
+          </p>
+          <ul className="tips">
+            <li>The server is in the EU ({sync.label}).</li>
+            <li>It holds your email address, a hashed password, your practice record and your exercise settings.</li>
+            <li>They are used only to sign you in and sync your progress. They are not used for anything else.</li>
+            <li>
+              You can delete the synced progress at any time on the <a href={hrefOf('account')}>Account</a> page.
+            </li>
+          </ul>
+        </section>
+      )}
+
       <section className="panel prose">
-        <h2>What is stored, and where</h2>
+        <h2>Privacy</h2>
         <ul className="tips">
-          <li>Your progress and settings are stored in this browser. Without an account nothing leaves it.</li>
-          <li>The microphone sound is analysed on your computer. It is not recorded and not sent anywhere.</li>
           <li>
-            {sync.available ? (
-              <>
-                Optional: with an <a href={hrefOf('account')}>account</a>, a copy of your practice record is kept on the server ({sync.label}) so it
-                follows you between browsers. You can delete it there at any time.
-              </>
-            ) : (
-              <>This copy of the app has no sync server, so there is no account to sign in to.</>
-            )}
+            Your progress and settings are stored in this browser. {sync.available ? 'Without an account they stay there.' : 'They stay there.'} You can save
+            them to a backup file on the <a href={hrefOf('progress')}>Progress</a> page.
           </li>
+          <li>The microphone sound is analysed on your own device. It is not recorded and not sent anywhere.</li>
           <li>No analytics, no cookies, no ads, no third-party scripts.</li>
+          <li>
+            The site is hosted on GitHub Pages. GitHub{' '}
+            <a href={PAGES_PRIVACY_URL} {...outside}>
+              logs visitors’ IP addresses
+            </a>{' '}
+            for security purposes.
+          </li>
         </ul>
       </section>
 
