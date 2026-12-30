@@ -22,6 +22,7 @@ const PUSH_MUTATION = `mutation FretsensePush($data: jsonb!) {
 }`;
 const DELETE_PROGRESS = `mutation FretsenseDelete { delete_fretsense_progress(where: {}) { affected_rows } }`;
 const DELETE_USER = `mutation FretsenseDeleteUser($id: uuid!) { deleteUser(id: $id) { id } }`;
+const COUNT_VISIT = `mutation FretsenseVisit { insert_fretsense_visit(objects: [{ n: 1 }]) { affected_rows } }`;
 
 type Row = { data?: unknown; updated_at: string };
 
@@ -137,6 +138,11 @@ export function createNhostBackend(config: NhostConfig): SyncBackend {
         await this.signOut();
         return false;
       }
+    },
+
+    async countVisit() {
+      // Sent without a session, as the role "public". See backend/nhost-visits.sql.
+      await nhost.graphql.request({ query: COUNT_VISIT });
     },
   };
 }

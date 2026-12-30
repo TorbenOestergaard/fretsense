@@ -205,9 +205,9 @@ src/game/analytics.ts   averages per string, note, fret, position and day from t
 src/game/scheduler.ts   what to ask next
 src/game/session.ts     one round as a state machine
 src/game/spoken.ts      what is said for each prompt, answer and round summary
-src/sync/               optional sign-in and sync: merge logic, backend interface, Nhost adapter
+src/sync/               optional sign-in and sync: merge logic, backend interface, Nhost adapter, visit count
 src/ui/                 React screens
-backend/                SQL to create the sync table
+backend/                SQL to create the sync table and the visit counter
 ```
 
 ## Where progress is stored, and sync
@@ -242,13 +242,17 @@ back in. It needs no account and is independent of the server.
 
 ### Privacy
 
-- Without an account nothing leaves the browser. Microphone audio is analysed locally and is
+- Without an account your progress stays in the browser. Microphone audio is analysed locally and is
   never sent or stored.
 - With an account the server holds: your email address, a hashed password, and one row with the
   practice record (answer log, statistics, days with practice time, exercise settings). The microphone choice
   and sensitivity stay on the device.
-- No analytics, no ads, no tracking cookies, no third-party scripts. The only outside requests
-  are to the sync server, and only when signed in. The sign-in session is kept in localStorage.
+- Visits are counted as one number per day. Opening the published site while signed out sends
+  "one visit" to the sync server. Nothing is stored on the device for it, and nothing saved there
+  is sent. As with any request, the server receives the IP address and browser type.
+- No ads, no tracking, no cookies, no third-party scripts. The only outside requests are to the
+  sync server: that visit when signed out, the sync when signed in. The sign-in session is kept
+  in localStorage.
 - Each account can read and write only its own row (enforced by the database permissions
   below, not by the app).
 - *Account and sync → Delete account and synced progress* removes the server copy and the
@@ -283,11 +287,26 @@ everything belonging to this app is prefixed `fretsense_`. Accounts are shared a
 Notes on the free plan: a project is paused after one week of inactivity and is woken from the
 Nhost dashboard. The app treats a paused project like being offline.
 
+### Counting visits
+
+Optional: one number per day that shows whether anyone uses the site. Until this is set up, the
+app's requests are refused and nothing is counted.
+
+1. SQL Editor: paste `backend/nhost-visits.sql`, keep **Track this** on, run.
+2. `fretsense_visit` → Edit Permissions, role **public**, Insert: **Without any checks**, column
+   `n`. Give no other permission, and none at all on `fretsense_visits_daily`.
+3. Read the numbers in the table `fretsense_visits_daily`. Days are in UTC.
+
+The number is page loads, not people. Signed-in visits are not counted, so staying signed in
+keeps your own out. Some bots are counted, and since the endpoint is open to everyone, someone
+could inflate the number. Whoever uses the app with an account shows up as a row in
+`fretsense_progress` instead.
+
 ### Using another backend
 
 Only `src/sync/nhostAdapter.ts` knows about Nhost. To switch, write another file that implements
 the `SyncBackend` interface in `src/sync/types.ts` (sign up, sign in, sign out, current user,
-pull, push, delete account) and return it from `src/sync/backend.ts`. The stored document is the
+pull, push, delete account, count a visit) and return it from `src/sync/backend.ts`. The stored document is the
 `SyncDoc` type in `src/sync/merge.ts`; any store that keeps one JSON document per user will do.
 
 ## Deploying
