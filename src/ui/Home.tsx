@@ -1,21 +1,30 @@
-import { noteChoice, noteFlags, progressStore, type Mode, type PositionHelp } from '../game/progress';
+import { useState, type PointerEvent } from 'react';
+import { noteChoice, noteFlags, progressStore, type Mode, type PhraseKind, type PositionHelp } from '../game/progress';
+import { phraseRoundSize } from '../game/phrase';
 import { enabledPositions, positionRoundSize } from '../game/scheduler';
 import { SCALES, SCALE_IDS, STRING_NAMES, buildScale, parseNote, positionsOf } from '../music/theory';
 import { positionFrets } from './Game';
 import { useMicState, useProgress } from './hooks';
 import { hrefOf } from './route';
+import { ScaleBoard } from './ScaleBoard';
 import { MasteryMap, PositionGrid } from './MasteryMap';
 
 const MODES: { id: Mode; title: string; blurb: string }[] = [
   { id: 'sweep', title: 'String sweep', blurb: 'One note on every string, low to high. The classic “find every C” drill.' },
   { id: 'notes', title: 'Note finder', blurb: '“Play C on the G string.” Random notes, weighted toward the ones you are slow on.' },
-  { id: 'positions', title: 'Scale positions', blurb: '“G major, position 2: play the 5th.” Every degree of one box in random order, then the next box, round and round.' },
+  { id: 'positions', title: 'Scale positions', blurb: '“G major, position 2: play the 5th.” The same short phrase in one box after the other, or every degree in random order.' },
 ];
 
 const HELP: { id: PositionHelp; label: string }[] = [
   { id: 'shape', label: 'Scale shape' },
   { id: 'roots', label: 'Roots only' },
   { id: 'none', label: 'Nothing' },
+];
+
+const PHRASES: { id: PhraseKind; label: string; blurb: string }[] = [
+  { id: 'arpeggio', label: 'Arpeggio', blurb: 'Root, 3rd and 5th in a new order, the same in every selected position. Ends on the 3rd or the 5th.' },
+  { id: 'lick', label: 'Lick', blurb: 'Five notes through the scale, the same in every selected position. Ends on the 3rd or the 5th.' },
+  { id: 'random', label: 'Random degrees', blurb: 'Every degree of a position once in random order, against the clock.' },
 ];
 
 interface Props {
@@ -36,6 +45,23 @@ export function Home({ onStart }: Props) {
   const boxes = positionsOf(scale);
   const selectedBoxes = enabledPositions(settings).length;
   const positionRound = positionRoundSize(settings.length, scale.notes.length, selectedBoxes);
+  const phraseRound = settings.phrase === 'random' ? null : phraseRoundSize(settings.length, settings.phrase, selectedBoxes);
+  /** The position lit up on the board: the one pointed at or focused. */
+  const [litBox, setLitBox] = useState<number | null>(null);
+  /** It was lit by its button and not on the board, so the board may scroll to it. */
+  const [reveal, setReveal] = useState(false);
+  const lightFromButton = (p: number) => {
+    setLitBox(p);
+    setReveal(true);
+  };
+  const lightOnBoard = (p: number | null) => {
+    setLitBox(p);
+    setReveal(false);
+  };
+  // A finger has no hover: the position tapped last stays lit.
+  const unlight = (e: PointerEvent) => {
+    if (e.pointerType !== 'touch') setLitBox(null);
+  };
   const togglePosition = (p: number) => {
     const positions = settings.positions.map((on, i) => (i === p ? !on : on));
     if (positions.some(Boolean)) set({ positions });
@@ -56,7 +82,6 @@ export function Home({ onStart }: Props) {
   return (
     <main className="page-body">
       <section className="panel">
-        <h2>Practice</h2>
         <div className="modes" role="radiogroup" aria-label="Practice mode">
           {MODES.map((m) => (
             <button
@@ -118,12 +143,35 @@ export function Home({ onStart }: Props) {
                       className={settings.positions[box.index] ? 'chip chip-on' : 'chip'}
                       aria-pressed={settings.positions[box.index]}
                       onClick={() => togglePosition(box.index)}
-                      title={box.shape}
+                      onPointerEnter={() => lightFromButton(box.index)}
+                      onPointerLeave={unlight}
+                      onFocus={() => lightFromButton(box.index)}
+                      onBlur={() => setLitBox(null)}
                     >
-                      {box.index + 1} <span className="chip-sub">{positionFrets(box)}</span>
+                      {box.index + 1} <span className="chip-shape">{box.shape}</span> <span className="chip-sub">{positionFrets(box)}</span>
                     </button>
                   ))}
                 </div>
+              </div>
+              <ScaleBoard scale={scale} boxes={boxes} selected={settings.positions} lit={litBox} reveal={reveal} onLight={lightOnBoard} onToggle={togglePosition} />
+              <div className="option">
+                <span className="option-label">What to play</span>
+                <div className="chips">
+                  {PHRASES.map((p) => (
+                    <button
+                      key={p.id}
+                      className={settings.phrase === p.id ? 'chip chip-on' : 'chip'}
+                      aria-pressed={settings.phrase === p.id}
+                      onClick={() => set({ phrase: p.id })}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="muted small">
+                  {PHRASES.find((p) => p.id === settings.phrase)?.blurb}
+                  {phraseRound && selectedBoxes === 1 ? ' Select two or more positions to repeat it across the neck.' : ''}
+                </p>
               </div>
               <div className="option">
                 <span className="option-label">Show on the board while asking</span>
@@ -150,8 +198,10 @@ export function Home({ onStart }: Props) {
                   ))}
                 </div>
                 <p className="muted small">
-                  {positionRound.questions} questions: {positionRound.passes} {positionRound.passes === 1 ? 'pass' : 'passes'} of {scale.notes.length} degrees
-                  {positionRound.passes > selectedBoxes
+                  {phraseRound
+                    ? `${phraseRound.questions} notes: ${phraseRound.phrases} ${phraseRound.phrases === 1 ? 'phrase' : 'phrases'} of ${phraseRound.notes} notes, each in ${selectedBoxes} ${selectedBoxes === 1 ? 'position' : 'positions'}.`
+                    : `${positionRound.questions} questions: ${positionRound.passes} ${positionRound.passes === 1 ? 'pass' : 'passes'} of ${scale.notes.length} degrees`}
+                  {phraseRound ? null : positionRound.passes > selectedBoxes
                     ? `, going round the selected ${selectedBoxes === 1 ? 'box' : 'boxes'} again in a new order.`
                     : selectedBoxes > 1
                       ? ', every selected box once.'
@@ -212,9 +262,7 @@ export function Home({ onStart }: Props) {
               <>
                 First time? Do the <a href={hrefOf('mic')}>mic check</a> before your first round: tune up and see that all six open strings are heard.
               </>
-            ) : (
-              'Starting a round asks for microphone access.'
-            )}
+            ) : null}
           </span>
         </div>
         {micState.message && <p className="warn">{micState.message}</p>}

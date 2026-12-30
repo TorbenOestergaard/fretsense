@@ -45,6 +45,10 @@ const MIN_REACTION_MS = 150;
  * the box is not what is being measured, so the clock only runs for the degrees that follow.
  * Another pass through the box you are already in does not repeat that step.
  *
+ * A phrase (the same few degrees in every selected box) is about knowing the intervals, not about
+ * speed. It always starts from the root step, its notes follow each other without a pause so it can
+ * be played as a line, and the answer is only shown on request (Space).
+ *
  * With `gated` set, a new question waits for startClock() before it is timed or can be answered.
  * That is for spoken prompts: the clock starts when the word to act on begins to sound, so that
  * hearing it is inside the measured time the way reading is for a prompt on the screen.
@@ -113,10 +117,14 @@ export class Session {
     if (this.question.targets.includes(midi)) this.resolve(t, true, midi);
   }
 
-  /** A note has been held long enough to count as a deliberate answer. */
-  noteHeld(midi: number, t: number) {
+  /**
+   * A note has been held long enough to count as a deliberate answer. `since` is when it was
+   * played: a note from before the question (the root that opened the box, above all) is still
+   * ringing, not an answer.
+   */
+  noteHeld(midi: number, t: number, since = t) {
     if (this.waiting || (this.phase !== 'asking' && this.phase !== 'revealed')) return;
-    if (t - this.askedAt < MIN_REACTION_MS) return;
+    if (since - this.askedAt < MIN_REACTION_MS) return;
     if (this.question.targets.includes(midi)) return;
     if (pcOf(midi) === this.question.pc) {
       // Same note name in another octave: a different string, or the detector slipped an octave.
@@ -156,7 +164,7 @@ export class Session {
 
   /** Drive timeouts. Returns true when something changed. */
   tick(t: number): boolean {
-    if (this.phase === 'asking' && !this.waiting && t - this.askedAt >= REVEAL_AFTER_MS) {
+    if (this.phase === 'asking' && !this.waiting && !this.question.phrase && t - this.askedAt >= REVEAL_AFTER_MS) {
       this.reveal();
       return true;
     }
@@ -206,6 +214,8 @@ export class Session {
     this.phase = 'feedback';
     this.feedbackUntil = t + (firstTry ? FEEDBACK_OK_MS : FEEDBACK_MISS_MS);
     this.onResult(result);
+    const phrase = this.question.phrase;
+    if (phrase && phrase.step < phrase.degrees.length - 1) this.advance(t);
   }
 
   private advance(t: number) {
@@ -221,7 +231,8 @@ export class Session {
     this.revealed = false;
     this.hint = null;
     this.spoken = false;
-    this.phase = this.question.position && this.question.position !== previous ? 'intro' : 'asking';
+    const { position, phrase } = this.question;
+    this.phase = position && (phrase ? phrase.step === 0 : position !== previous) ? 'intro' : 'asking';
     this.waiting = this.gated && this.phase === 'asking';
   }
 }

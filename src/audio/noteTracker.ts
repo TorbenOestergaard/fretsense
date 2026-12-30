@@ -3,8 +3,11 @@ import type { Frame } from './pitch';
 export type NoteEvent =
   /** A new note started (a new pitch, or the same pitch plucked again). */
   | { type: 'on'; midi: number; t: number }
-  /** That note has now rung long enough to be deliberate rather than a brush or a slide. */
-  | { type: 'held'; midi: number; t: number };
+  /**
+   * That note has now rung long enough to be deliberate rather than a brush or a slide. `since`
+   * is the time of its "on", which tells which question the note was played for.
+   */
+  | { type: 'held'; midi: number; t: number; since: number };
 
 export interface TrackerOptions {
   /** Consecutive agreeing frames before a note counts. */
@@ -38,7 +41,8 @@ export class NoteTracker {
   private candidate: number | null = null;
   private candidateCount = 0;
   private missCount = 0;
-  private lost: { midi: number; t: number; rms: number } | null = null;
+  private lost: { midi: number; t: number; rms: number; deaf?: boolean; silent?: number } | null = null;
+  private lastT = 0;
 
   constructor(private readonly opts: TrackerOptions = DEFAULT_TRACKER) {}
 
@@ -52,8 +56,33 @@ export class NoteTracker {
 
   push(frame: Frame): NoteEvent[] {
     const events: NoteEvent[] = [];
-    const cur = this.current;
+    const elapsed = frame.t - this.lastT;
+    this.lastT = frame.t;
 
+    if (frame.muted) {
+      // Deaf while the app speaks. The note that was ringing probably still is afterwards, so set
+      // it aside, and do not let the deaf time count against recognising it when it comes back.
+      if (this.current) {
+        this.lost = { midi: this.current.midi, t: frame.t, rms: this.current.lastRms, deaf: true };
+        this.current = null;
+      } else if (this.lost) {
+        this.lost.t += elapsed;
+        this.lost.deaf = true;
+        this.lost.silent = 0;
+      }
+      this.candidate = null;
+      this.candidateCount = 0;
+      this.missCount = 0;
+      return events;
+    }
+
+    // It did not ring through the prompt after all: the same pitch is a new pluck from here on.
+    if (this.lost?.deaf && frame.midi !== this.lost.midi) {
+      this.lost.silent = (this.lost.silent ?? 0) + 1;
+      if (this.lost.silent >= this.opts.releaseFrames * 2) this.lost = null;
+    }
+
+    const cur = this.current;
     if (cur && frame.midi === cur.midi) {
       this.missCount = 0;
       this.candidate = null;
@@ -74,7 +103,7 @@ export class NoteTracker {
       cur.lastRms = frame.rms;
       if (!cur.held && age >= this.opts.holdMs) {
         cur.held = true;
-        events.push({ type: 'held', midi: cur.midi, t: frame.t });
+        events.push({ type: 'held', midi: cur.midi, t: frame.t, since: cur.startT });
       }
       return events;
     }

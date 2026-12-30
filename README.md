@@ -1,9 +1,9 @@
-# Fretsense
+# Neckwhere
 
 A fretboard memorisation trainer that listens to your guitar. It asks for a note, you play it on
 the real instrument, and the laptop microphone checks it. No cable or audio interface needed.
 
-Standard tuning, frets 0–12, runs locally in the browser.
+Standard tuning, frets 0–12 (up to 15 in Scale positions), runs locally in the browser.
 
 ## Run it
 
@@ -15,7 +15,7 @@ npm run dev
 Open http://localhost:5183 in Chrome, press **Start round**, and allow the microphone.
 Do the mic check on the **Mic & tuner** page first: tune up, and confirm all six open strings are recognised.
 
-The pages are **Practice**, **Progress**, **Mic & tuner** and **About**, in a navigation bar that is the same on every page and also shows level, streak, today's count and the account with its sync status. Each page has its own address in the hash (`#/progress`, `#/mic`, `#/about`, `#/account`), so back, forward, reload and bookmarks work and the static site needs no server rewrite. During a round the navigation gives way to the round's own bar; the logo, Quit, Esc and the browser's back button all leave the round, and answers already given stay recorded.
+The pages are **Practice**, **Progress**, **Mic & tuner** and **About**, in a navigation bar that is the same on every page and also shows level, streak, today's count and the account with its sync status. Each page has its own address in the hash (`#/progress`, `#/mic`, `#/about`, `#/account`), so back, forward, reload and bookmarks work and the static site needs no server rewrite. The **Theme** button in the bar switches between dark (the default) and light, and the choice is remembered per browser. During a round the navigation gives way to the round's own bar; the logo, Quit, Esc and the browser's back button all leave the round, and answers already given stay recorded.
 
 ```bash
 npm test
@@ -29,7 +29,7 @@ There are three exercises. Each keeps its own statistics, because they are not e
 | --- | --- | --- |
 | String sweep | "Every C, low to high" | The same note across all strings (octave shapes) |
 | Note finder | "Play C on the G string" | Direct recall of each note on each string |
-| Scale positions | "G major, position 2: play the 5th" | Where every degree sits inside each of the five boxes |
+| Scale positions | "Position 2: root, then 3 5 1 5", then the same in position 4 | Where every degree sits inside each of the five boxes, and how to move a phrase between them |
 
 **Note finder and String sweep** track *this note on this string*: 6 strings × 12 notes = 72
 items (fret 12 repeats the open string). The Note finder is adaptive: slow, missed, new and
@@ -38,7 +38,18 @@ Both ask the notes you switch on: **Naturals**, **Sharps and flats**, or both. S
 alone is a round of only the five accidentals on the chosen strings.
 
 **Scale positions** takes one box at a time, in a key and scale you choose (major, natural
-minor, major or minor pentatonic). A box starts with an untimed step, *play the root*, to get
+minor, major or minor pentatonic). *What to play* decides what is asked in the box:
+
+- **Arpeggio** (the default) and **Lick** repeat one short phrase in every selected box before a
+  new phrase comes. An arpeggio is four notes from the root, 3rd and 5th; a lick is five notes
+  that move through the scale. You play the root to open the box and then the phrase, which is
+  shown as degrees and always lands on the 3rd or the 5th. Any octave inside the box counts. This
+  is about knowing the intervals, not about speed: there is no countdown, the notes can be played
+  as one line without pauses, and Space shows a note you cannot find. A slow right answer scores
+  as Solid instead of being marked down, and these answers are left out of the average times.
+- **Random degrees** asks every degree of the box once, against the clock, as described below.
+
+With random degrees a box starts with an untimed step, *play the root*, to get
 your hand in place. Then every degree of the scale is asked once in random order, and any place
 that degree occurs inside the box counts. A missed degree is asked again before the box is
 left. Then the next selected box, and round again with the degrees in a new order, until the
@@ -47,7 +58,12 @@ visited at least once: with one box of a major scale and "20 notes" that is thre
 seven degrees, and with all five boxes a round is never shorter than 35. The root step is only
 shown when the box changes, so repeating a single box asks for it once. It tracks *this degree in this box of this scale type*, independent of
 key. Minor boxes are numbered from the one with the root under the first finger on the low E
-string. You choose what the board shows while asking: the scale shape, the roots only, or
+string. The Practice page shows the chosen scale over the whole neck, from
+the open strings to fret 15, with interval and note name in each circle and the roots in green. The
+positions lie as bars over the frets they cover, each with its CAGED shape: point at one to light it
+up, click it to switch it on or off for the round. Every position is practised as low on the neck as
+it goes, so one that fits by the open strings is there and not at fret 12 (except a pentatonic box that would
+lose its shape there, such as position 1 of E flat minor). You choose what the board shows while asking: the scale shape, the roots only, or
 nothing.
 
 In every exercise a wrong note does not end the question. After 12 seconds (or Space) the
@@ -63,20 +79,23 @@ glance still works when a word is missed, and **R** says the prompt again.
 | --- | --- |
 | Note finder | "G string." "C sharp." |
 | String sweep | "Every" "C sharp." once per note; the strings that follow get no words |
-| Scale positions, new box | "G major, position 2. Play the root." (the key only at the start) |
+| Scale positions, new box | "G major." "Position 2." "Play the root." (the key only at the start) |
 | Scale positions, degree | "Fifth." "Flat seventh." "Root." |
-| Answer shown (12 s or Space) | "Fret 3." or, in a box, "D. A string, fret 5." |
+| Answer shown (12 s or Space) | "Fret 3." or, in a box, "D." "A string." "Fret 5." |
+| Scale positions, phrase | "Position 3." "Same phrase." "Root, then" "Third." "Fifth." "Root." "Fifth." once per box; the notes that follow get no words |
 | Round end | "Round done. 18 of 20 first try. Average 2.4 seconds." |
 
 A sharp or flat is spoken under one of its two names, picked at random per question. An accepted
-answer gives a short tick and a wrong note a low thud.
+answer gives a soft tap and a wrong note a low thud.
 
-- **Voice.** The browser's built-in speech with a voice installed on the computer (Samantha on
-  a Mac, if present). Voices that work through a server, such as Chrome's "Google" voices, are
-  never used, so nothing leaves the browser. Without a local English voice the button is disabled.
+- **Voice.** Clips that ship with the app (American English), so it sounds the same on every
+  computer and nothing leaves the browser. They were made with
+  [Kokoro](https://github.com/thewh1teagle/kokoro-onnx), an open speech model, by
+  `scripts/make-voice.py`. The file (about 1.3 MB) is only fetched when voice is on. New wording in
+  `src/game/spoken.ts` needs the script to be run again; a test fails until it is.
 - **The microphone hears the speaker.** While the app speaks, and for 200 ms after, the
   listening is switched off, and the background level estimate is frozen. A note plucked before
-  the prompt has finished is therefore not heard: play it again. The tick and the thud are noise
+  the prompt has finished is therefore not heard: play it again. The tap and the thud are noise
   without a pitch, which the detector ignores anyway.
 - **Timing.** The clock starts when the last word, the one to act on, begins to sound. Hearing
   that word is then inside the measured time, as reading is for a prompt on the screen. In a
@@ -137,7 +156,8 @@ events.
 - A gate compares the level with a running estimate of the room noise, so a quiet unplugged
   electric is separated from silence without a fixed threshold.
 - `NoteTracker` turns the pitch stream into one event per pluck. A note still ringing from the
-  previous answer can never answer the next question, a fading note does not re-trigger, and
+  previous answer, or from the root that opened a box, never counts as right or wrong for the
+  next question. A fading note does not re-trigger, also not after a spoken prompt, and
   the same pitch plucked again (C on the low E string, then C on the A string) counts twice.
 
 ### What a microphone cannot know
@@ -199,15 +219,17 @@ src/music/theory.ts     tuning, note names, scales, degree spelling
 src/audio/pitch.ts      pitch + level + noise gate per analysis window
 src/audio/noteTracker.ts  pitch stream -> one event per pluck
 src/audio/mic.ts        microphone / test-tone source, Web Audio wiring
-src/audio/voice.ts      spoken prompts (speechSynthesis, local voices only), tick and thud
+src/audio/voice.ts      spoken prompts (plays the clips in src/audio/clips/), tap and thud
 src/game/progress.ts    per-exercise stats, mastery, answer log, points and levels, streaks, localStorage
 src/game/analytics.ts   averages per string, note, fret, position and day from the answer log
 src/game/scheduler.ts   what to ask next
+src/game/phrase.ts      the phrases that Scale positions repeats from box to box
 src/game/session.ts     one round as a state machine
 src/game/spoken.ts      what is said for each prompt, answer and round summary
-src/sync/               optional sign-in and sync: merge logic, backend interface, Nhost adapter
+src/sync/               optional sign-in and sync: merge logic, backend interface, Nhost adapter, visit count
 src/ui/                 React screens
-backend/                SQL to create the sync table
+src/ui/theme.ts         dark or light theme; the colours of both are at the top of src/styles.css
+backend/                SQL to create the sync table and the visit counter
 ```
 
 ## Where progress is stored, and sync
@@ -242,13 +264,17 @@ back in. It needs no account and is independent of the server.
 
 ### Privacy
 
-- Without an account nothing leaves the browser. Microphone audio is analysed locally and is
+- Without an account your progress stays in the browser. Microphone audio is analysed locally and is
   never sent or stored.
 - With an account the server holds: your email address, a hashed password, and one row with the
   practice record (answer log, statistics, days with practice time, exercise settings). The microphone choice
   and sensitivity stay on the device.
-- No analytics, no ads, no tracking cookies, no third-party scripts. The only outside requests
-  are to the sync server, and only when signed in. The sign-in session is kept in localStorage.
+- Visits are counted as one number per day. Opening the published site while signed out sends
+  "one visit" to the sync server. Nothing is stored on the device for it, and nothing saved there
+  is sent. As with any request, the server receives the IP address and browser type.
+- No ads, no tracking, no cookies, no third-party scripts. The only outside requests are to the
+  sync server: that visit when signed out, the sync when signed in. The sign-in session is kept
+  in localStorage.
 - Each account can read and write only its own row (enforced by the database permissions
   below, not by the app).
 - *Account and sync → Delete account and synced progress* removes the server copy and the
@@ -257,7 +283,8 @@ back in. It needs no account and is independent of the server.
 ### Backend setup (Nhost)
 
 The backend is an [Nhost](https://nhost.io) project that can be shared with other apps, so
-everything belonging to this app is prefixed `fretsense_`. Accounts are shared across those apps.
+everything belonging to this app is prefixed `fretsense_`, the app's former name. The tables and the
+localStorage keys keep it, because renaming them would lose saved progress. Accounts are shared across those apps.
 
 1. Put the project's subdomain and region in `src/sync/config.ts`. They are public values, not
    secrets. With an empty subdomain the app builds without sync.
@@ -283,11 +310,26 @@ everything belonging to this app is prefixed `fretsense_`. Accounts are shared a
 Notes on the free plan: a project is paused after one week of inactivity and is woken from the
 Nhost dashboard. The app treats a paused project like being offline.
 
+### Counting visits
+
+Optional: one number per day that shows whether anyone uses the site. Until this is set up, the
+app's requests are refused and nothing is counted.
+
+1. SQL Editor: paste `backend/nhost-visits.sql`, keep **Track this** on, run.
+2. `fretsense_visit` → Edit Permissions, role **public**, Insert: **Without any checks**, column
+   `n`. Give no other permission, and none at all on `fretsense_visits_daily`.
+3. Read the numbers in the table `fretsense_visits_daily`. Days are in UTC.
+
+The number is page loads, not people. Signed-in visits are not counted, so staying signed in
+keeps your own out. Some bots are counted, and since the endpoint is open to everyone, someone
+could inflate the number. Whoever uses the app with an account shows up as a row in
+`fretsense_progress` instead.
+
 ### Using another backend
 
 Only `src/sync/nhostAdapter.ts` knows about Nhost. To switch, write another file that implements
 the `SyncBackend` interface in `src/sync/types.ts` (sign up, sign in, sign out, current user,
-pull, push, delete account) and return it from `src/sync/backend.ts`. The stored document is the
+pull, push, delete account, count a visit) and return it from `src/sync/backend.ts`. The stored document is the
 `SyncDoc` type in `src/sync/merge.ts`; any store that keeps one JSON document per user will do.
 
 ## Deploying

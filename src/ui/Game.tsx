@@ -44,7 +44,7 @@ export function Game({ onDone, onQuit }: Props) {
     const onResult = (result: AnswerResult) => {
       const q = result.question;
       const outcome = progressStore.record(
-        { mode: q.mode, key: q.key, pc: q.pc, string: result.string, fret: result.fret, firstTry: result.firstTry, ms: result.ms, spoken: result.spoken },
+        { mode: q.mode, key: q.key, pc: q.pc, string: result.string, fret: result.fret, firstTry: result.firstTry, ms: result.ms, spoken: result.spoken, untimed: !!q.phrase },
         Date.now(),
       );
       const existing = totals.current.changes.find((c) => c.key === q.key);
@@ -68,11 +68,14 @@ export function Game({ onDone, onQuit }: Props) {
   /** The stage (question and phase) that was last announced, so each is announced once. */
   const announced = useRef<string | null>(null);
   const spoken = useRef<{ index: number; prompt: SpokenPrompt | null } | null>(null);
+  /** Results already ticked, so the notes inside a phrase, which have no feedback pause, tick too. */
+  const ticked = useRef(0);
   const previousQuestion = useRef<Question | null>(null);
   const lastHint = useRef<Hint | null>(null);
 
   const toggleVoice = () => {
-    voice.setPrefs({ on: !voice.getState().on });
+    // By what is heard, not by the stored choice: after a failed load this tries again.
+    voice.setPrefs({ on: !voice.active });
     // Switched off while a prompt was being spoken: the question must not wait for it.
     if (!voice.active) run.startClock(performance.now());
     rerender();
@@ -82,15 +85,15 @@ export function Game({ onDone, onQuit }: Props) {
   const repeat = () => {
     if (!voice.active || run.waiting) return;
     const q = run.question;
-    if (run.phase === 'intro') voice.say([introWords(q, run.index === 0)]);
+    if (run.phase === 'intro') voice.say(introWords(q, run.index === 0));
     else if (run.phase === 'asking') voice.say(repeatWords(q, spoken.current?.index === run.index ? spoken.current.prompt : null));
-    else if (run.phase === 'revealed') voice.say([revealWords(q)]);
+    else if (run.phase === 'revealed') voice.say(revealWords(q));
   };
 
   useEffect(() => {
     const offNote = mic.onNote((event) => {
       if (event.type === 'on') run.noteOn(event.midi, event.t);
-      else run.noteHeld(event.midi, event.t);
+      else run.noteHeld(event.midi, event.t, event.since);
       rerender();
     });
     const timer = setInterval(() => {
@@ -125,12 +128,17 @@ export function Game({ onDone, onQuit }: Props) {
     if (run.hint && run.hint !== lastHint.current && run.hint.kind !== 'octave' && speak) voice.thud();
     lastHint.current = run.hint;
 
+    if (run.results.length > ticked.current) {
+      ticked.current = run.results.length;
+      if (speak && run.phase === 'asking') voice.tap();
+    }
+
     const stage = `${run.index}:${run.phase}`;
     if (announced.current === stage) return;
     announced.current = stage;
     const q = run.question;
     if (run.phase === 'intro') {
-      if (speak) voice.say([introWords(q, run.index === 0)]);
+      if (speak) voice.say(introWords(q, run.index === 0));
     } else if (run.phase === 'asking') {
       if (spoken.current?.index !== run.index) {
         spoken.current = { index: run.index, prompt: promptWords(q, previousQuestion.current) };
@@ -146,14 +154,16 @@ export function Game({ onDone, onQuit }: Props) {
           },
         });
       } else {
+        // Nothing to say for this one: stop what is still being said, or the microphone stays shut.
+        voice.cancel();
         run.startClock(performance.now());
         rerender();
       }
     } else if (run.phase === 'revealed') {
-      if (speak) voice.say([revealWords(q)]);
+      if (speak) voice.say(revealWords(q));
     } else if (run.phase === 'feedback') {
       voice.cancel();
-      if (speak) voice.tick();
+      if (speak) voice.tap();
     }
   });
 
@@ -161,8 +171,9 @@ export function Game({ onDone, onQuit }: Props) {
   useEffect(() => {
     if (!finished) return;
     const firstTries = run.results.filter((r) => r.firstTry);
-    const avgMs = firstTries.length ? firstTries.reduce((sum, r) => sum + r.ms, 0) / firstTries.length : 0;
-    if (voice.active) voice.say([summaryWords(run.results.length, firstTries.length, avgMs)]);
+    // A phrase round is not about speed, so it has no average time.
+    const avgMs = firstTries.length && !run.question.phrase ? firstTries.reduce((sum, r) => sum + r.ms, 0) / firstTries.length : 0;
+    if (voice.active) voice.say(summaryWords(run.results.length, firstTries.length, avgMs));
     progressStore.addSession({
       t: Date.now(),
       mode: session.mode,
@@ -188,22 +199,23 @@ export function Game({ onDone, onQuit }: Props) {
 
   const q = run.question;
   const position = q.position;
+  const phrase = q.phrase;
   const intro = run.phase === 'intro';
   const showAnswer = run.phase === 'revealed' || run.phase === 'feedback';
   const shortName = scale ? q.noteName : pcName(q.pc, 'sharp');
   const ok = run.phase === 'feedback' && !!run.lastResult?.firstTry;
   const answerStyle = (label: string): CellStyle => ({
     shape: 'dot',
-    fill: ok ? '#4fb477' : ACCENT.fill,
-    text: ok ? '#04170b' : ACCENT.text,
+    fill: ok ? 'var(--dot-good)' : ACCENT.fill,
+    text: ok ? 'var(--dot-good-ink)' : ACCENT.text,
     label,
   });
   const quiet = (label: string | undefined, root: boolean): CellStyle => ({
     shape: 'dot',
-    fill: '#2b303b',
-    text: '#aeb5c4',
+    fill: 'var(--dot-quiet)',
+    text: 'var(--dot-quiet-ink)',
     label,
-    stroke: root ? '#8a93a6' : undefined,
+    stroke: root ? 'var(--dot-quiet-edge)' : undefined,
     opacity: 0.95,
   });
 
@@ -250,9 +262,9 @@ export function Game({ onDone, onQuit }: Props) {
             e.currentTarget.blur();
             toggleVoice();
           }}
-          disabled={!voiceState.available}
+          disabled={!voiceState.available && !voiceState.failed}
           aria-pressed={voiceState.on && voiceState.available}
-          title={voiceState.available ? `Spoken prompts (V). Voice: ${voiceState.voiceName}` : 'No English voice is installed on this computer'}
+          title={voiceState.available ? 'Spoken prompts (V)' : voiceState.failed ? 'The spoken prompts could not be loaded. Click to try again' : 'This browser cannot play the spoken prompts'}
         >
           Voice {voiceState.on && voiceState.available ? 'on' : 'off'}
         </button>
@@ -264,11 +276,12 @@ export function Game({ onDone, onQuit }: Props) {
         <p className={intro ? 'prompt-note prompt-note-intro' : 'prompt-note'} key={`${run.index}${intro ? 'i' : ''}`}>
           {intro && position ? positionTitle(position) : q.prompt}
         </p>
+        {phrase && <PhraseLine run={run} />}
         <p className="prompt-string">
           {position ? (
             intro ? (
               <>
-                Play the <strong>root</strong> inside the box to begin
+                Play the <strong>root</strong> {phrase ? (phrase.repeat ? 'and then the same phrase in this box' : 'and then the phrase') : 'inside the box to begin'}
               </>
             ) : (
               <>anywhere in the box</>
@@ -280,12 +293,14 @@ export function Game({ onDone, onQuit }: Props) {
             </>
           )}
         </p>
-        <div className="countdown" aria-hidden="true">
-          <div
-            key={`${run.index}${intro ? 'i' : ''}`}
-            style={{ animationDuration: `${REVEAL_AFTER_MS}ms`, animationPlayState: run.phase === 'asking' && !run.waiting ? 'running' : 'paused' }}
-          />
-        </div>
+        {!phrase && (
+          <div className="countdown" aria-hidden="true">
+            <div
+              key={`${run.index}${intro ? 'i' : ''}`}
+              style={{ animationDuration: `${REVEAL_AFTER_MS}ms`, animationPlayState: run.phase === 'asking' && !run.waiting ? 'running' : 'paused' }}
+            />
+          </div>
+        )}
         <p className="feedback" role="status">
           <Feedback run={run} shortName={shortName} />
         </p>
@@ -323,6 +338,29 @@ export function Game({ onDone, onQuit }: Props) {
   );
 }
 
+/** The phrase as degrees, with the note names filled in as they are played. */
+function PhraseLine({ run }: { run: Session }) {
+  const { degrees, step } = run.question.phrase!;
+  // In the feedback pause the last note has its result; otherwise the current one is still open.
+  const done = run.phase === 'feedback' ? step + 1 : step;
+  const played = done ? run.results.slice(-done) : [];
+  return (
+    <ol className="phrase" aria-label="Phrase">
+      {degrees.map((degree, i) => {
+        const result = played[i];
+        const now = i === step && !result && run.phase !== 'intro';
+        const state = result ? (result.firstTry ? 'phrase-ok' : 'phrase-miss') : now ? 'phrase-now' : '';
+        return (
+          <li key={i} className={state} aria-current={now ? 'step' : undefined}>
+            <b>{degree}</b>
+            <span>{result?.question.noteName ?? '\u00a0'}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 function Feedback({ run, shortName }: { run: Session; shortName: string }) {
   const q = run.question;
   const inBox = !!q.position;
@@ -336,7 +374,7 @@ function Feedback({ run, shortName }: { run: Session; shortName: string }) {
     if (r.firstTry) {
       return (
         <span className="good">
-          {inBox ? `${q.noteName}` : where} · {(r.ms / 1000).toFixed(1)} s
+          {q.phrase ? `Landed on the ${q.prompt}, ${q.noteName}` : `${inBox ? q.noteName : where} · ${(r.ms / 1000).toFixed(1)} s`}
         </span>
       );
     }

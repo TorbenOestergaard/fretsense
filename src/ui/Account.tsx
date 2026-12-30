@@ -131,12 +131,12 @@ export function Account() {
       <section className="panel">
         <h2>Privacy</h2>
         <ul className="tips">
-          <li>Without an account nothing leaves this browser. The microphone sound is analysed on your computer and never sent anywhere.</li>
+          <li>Without an account your progress stays in this browser. The microphone sound is analysed on your computer and never sent anywhere.</li>
           <li>
             With an account, the server stores your email address, a scrambled (hashed) password, and your practice record: which notes you were asked, how fast
             you answered, XP, and exercise settings. Nothing else.
           </li>
-          <li>{state.available ? `The server is ${state.label}, in the EU.` : 'No server is configured.'} No analytics, no ads, no tracking cookies, no third-party scripts.</li>
+          <li>{state.available ? `The server is ${state.label}, in the EU. Visits are only counted as one number per day.` : 'No server is configured.'} No ads, no tracking, no cookies, no third-party scripts.</li>
           <li>Only you can read or change your record. You can delete the account and the server copy at any time, below.</li>
         </ul>
         {state.user && (

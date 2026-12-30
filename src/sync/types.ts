@@ -54,4 +54,6 @@ export interface SyncBackend {
    * Resolves to false when the progress is gone but the account could not be removed.
    */
   deleteAccount(): Promise<boolean>;
+  /** Adds one to today's number of visits. Must not send anything about the visitor. */
+  countVisit(): Promise<void>;
 }

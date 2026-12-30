@@ -14,6 +14,8 @@ export interface Frame {
   rms: number;
   /** Current estimate of the room's background level. */
   noiseFloor: number;
+  /** The microphone was ducked: nothing is known about what sounded. */
+  muted?: boolean;
 }
 
 export interface GateOptions {
@@ -79,7 +81,7 @@ export class PitchAnalyzer {
    */
   analyze(buf: Float32Array, t: number, muted = false): Frame {
     const rms = rmsOf(buf);
-    if (muted) return { t, midi: null, cents: 0, freq: 0, clarity: 0, rms, noiseFloor: this.noiseFloor };
+    if (muted) return { t, midi: null, cents: 0, freq: 0, clarity: 0, rms, noiseFloor: this.noiseFloor, muted };
     const [freq, clarity] = this.detector.findPitch(buf, this.sampleRate);
     this.trackNoise(rms, clarity);
 
