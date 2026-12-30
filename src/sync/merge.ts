@@ -106,7 +106,7 @@ const okCount = (events: AnswerEvent[] | undefined) => (events ?? []).reduce((n,
 
 function replay(events: AnswerEvent[]): ItemStat | undefined {
   let stat: ItemStat | undefined;
-  for (const e of events) stat = advanceStat(stat, e.ok, e.ms, e.t);
+  for (const e of events) stat = advanceStat(stat, e.ok, e.ms, e.t, e.ut === 1);
   return stat;
 }
 

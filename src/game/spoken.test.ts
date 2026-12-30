@@ -128,7 +128,7 @@ describe('session with spoken prompts', () => {
   });
 
   it('waits again after the untimed root step of a scale box', () => {
-    const s = make({ mode: 'positions', tonic: 'G', scaleId: 'majorPent', positions: [true, false, false, false, false] });
+    const s = make({ mode: 'positions', phrase: 'random', tonic: 'G', scaleId: 'majorPent', positions: [true, false, false, false, false] });
     expect(s.phase).toBe('intro');
     expect(s.waiting).toBe(false);
     s.noteOn(43, 5000);

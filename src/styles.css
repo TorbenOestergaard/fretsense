@@ -718,6 +718,42 @@ select {
 .prompt-string .muted {
   font-size: 15px;
 }
+.phrase {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 12px 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.phrase li {
+  display: grid;
+  min-width: 58px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel-2);
+}
+.phrase b {
+  font-size: 20px;
+  line-height: 1.2;
+}
+.phrase span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.phrase .phrase-now {
+  border-color: var(--accent);
+}
+.phrase .phrase-now b {
+  color: var(--accent);
+}
+.phrase .phrase-ok {
+  border-color: var(--good);
+}
+.phrase .phrase-miss {
+  border-color: var(--warn);
+}
 .countdown {
   height: 4px;
   max-width: 420px;

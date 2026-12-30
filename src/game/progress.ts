@@ -56,6 +56,8 @@ export interface AnswerEvent {
    * read from the screen, which is every answer recorded before spoken prompts existed.
    */
   sp?: 1;
+  /** 1 when the answer was not about speed: a note of a phrase in Scale positions. */
+  ut?: 1;
 }
 
 export interface DayStat {
@@ -84,6 +86,12 @@ export interface SessionRecord {
 
 export type Sensitivity = 'low' | 'normal' | 'high';
 export type PositionHelp = 'roots' | 'shape' | 'none';
+/**
+ * What a Scale positions round plays: a short phrase repeated in every selected box (chord tones,
+ * or a free line through the scale), or every degree once in random order.
+ */
+export type PhraseKind = 'arpeggio' | 'lick' | 'random';
+export const PHRASE_KINDS: PhraseKind[] = ['arpeggio', 'lick', 'random'];
 
 export interface Settings {
   mode: Mode;
@@ -103,6 +111,7 @@ export interface Settings {
   positions: boolean[];
   /** What the board shows while a degree is being asked. */
   positionHelp: PositionHelp;
+  phrase: PhraseKind;
   sensitivity: Sensitivity;
   deviceId: string | null;
 }
@@ -147,6 +156,7 @@ export const DEFAULT_SETTINGS: Settings = {
   scaleId: 'major',
   positions: [true, true, true, true, true],
   positionHelp: 'roots',
+  phrase: 'arpeggio',
   sensitivity: 'normal',
   deviceId: null,
 };
@@ -189,6 +199,12 @@ export function positionKey(scaleId: ScaleId, position: number, degree: string):
 export function speedScore(ms: number): number {
   return Math.min(1, Math.max(0, (SLOW_MS - ms) / (SLOW_MS - FAST_MS)));
 }
+
+/**
+ * Least score of a right answer that was not about speed: enough for Solid. Instant still has to
+ * be earned by answering fast.
+ */
+export const UNTIMED_SCORE = 0.8;
 
 /** 0..1, or null if never practised. */
 export function scoreOf(stat: ItemStat | undefined): number | null {
@@ -346,6 +362,8 @@ export interface AnswerInput {
   ms: number;
   /** The prompt was spoken (see AnswerEvent.sp). */
   spoken?: boolean;
+  /** Speed was not asked for (see AnswerEvent.ut). */
+  untimed?: boolean;
 }
 
 export interface AnswerOutcome {
@@ -354,14 +372,18 @@ export interface AnswerOutcome {
   after: MasteryLevel;
 }
 
-/** One more attempt on an item: `ok` is a first-try hit, `ms` the time it took. */
-export function advanceStat(prev: ItemStat | undefined, ok: 0 | 1, ms: number, now: number): ItemStat {
+/**
+ * One more attempt on an item: `ok` is a first-try hit, `ms` the time it took. An untimed attempt
+ * is not marked down for being slow, and leaves the average time alone.
+ */
+export function advanceStat(prev: ItemStat | undefined, ok: 0 | 1, ms: number, now: number, untimed = false): ItemStat {
+  const score = untimed ? Math.max(UNTIMED_SCORE, speedScore(ms)) : speedScore(ms);
   const prevMs = prev?.ms ?? 0;
   return {
     seen: (prev?.seen ?? 0) + 1,
     correct: (prev?.correct ?? 0) + ok,
-    recent: [...(prev?.recent ?? []), ok ? speedScore(ms) : 0].slice(-RECENT_ATTEMPTS),
-    ms: !ok ? prevMs : prevMs === 0 ? ms : prevMs + TIME_ALPHA * (Math.min(ms, 2 * SLOW_MS) - prevMs),
+    recent: [...(prev?.recent ?? []), ok ? score : 0].slice(-RECENT_ATTEMPTS),
+    ms: !ok || untimed ? prevMs : prevMs === 0 ? ms : prevMs + TIME_ALPHA * (Math.min(ms, 2 * SLOW_MS) - prevMs),
     last: now,
   };
 }
@@ -371,7 +393,7 @@ export function applyAnswer(data: ProgressData, answer: AnswerInput, now: number
   const prev = group[answer.key];
   const before = levelOf(prev);
   const ok = answer.firstTry ? 1 : 0;
-  const next = advanceStat(prev, ok, answer.ms, now);
+  const next = advanceStat(prev, ok, answer.ms, now, answer.untimed);
 
   const today = dayKey(now);
   const day = data.days[today] ?? { answers: 0, correct: 0, xp: 0 };
@@ -386,6 +408,7 @@ export function applyAnswer(data: ProgressData, answer: AnswerInput, now: number
     ok,
   };
   if (answer.spoken) event.sp = 1;
+  if (answer.untimed) event.ut = 1;
   const last = data.events.length ? data.events[data.events.length - 1].t : null;
   // Data from an older build may lack the day's time; then it starts from what the log says.
   const dayMs = day.ms ?? practiceByDay(data.events)[today] ?? 0;
@@ -453,6 +476,7 @@ export function normaliseSettings(raw: Partial<Settings> | undefined): Settings 
   // it took over from a newer one; it wrote naturalsOnly last, so that is what counts.
   settings.naturalsOnly = settings.naturalsOnly === true;
   settings.accidentalsOnly = settings.accidentalsOnly === true && !settings.naturalsOnly;
+  if (!PHRASE_KINDS.includes(settings.phrase)) settings.phrase = DEFAULT_SETTINGS.phrase;
   if (!Array.isArray(settings.strings) || settings.strings.length !== STRING_COUNT) settings.strings = DEFAULT_SETTINGS.strings;
   if (!Array.isArray(settings.positions) || settings.positions.length !== 5) settings.positions = DEFAULT_SETTINGS.positions;
   return settings;

@@ -29,7 +29,7 @@ There are three exercises. Each keeps its own statistics, because they are not e
 | --- | --- | --- |
 | String sweep | "Every C, low to high" | The same note across all strings (octave shapes) |
 | Note finder | "Play C on the G string" | Direct recall of each note on each string |
-| Scale positions | "G major, position 2: play the 5th" | Where every degree sits inside each of the five boxes |
+| Scale positions | "Position 2: root, then 3 5 1 5", then the same in position 4 | Where every degree sits inside each of the five boxes, and how to move a phrase between them |
 
 **Note finder and String sweep** track *this note on this string*: 6 strings × 12 notes = 72
 items (fret 12 repeats the open string). The Note finder is adaptive: slow, missed, new and
@@ -38,7 +38,18 @@ Both ask the notes you switch on: **Naturals**, **Sharps and flats**, or both. S
 alone is a round of only the five accidentals on the chosen strings.
 
 **Scale positions** takes one box at a time, in a key and scale you choose (major, natural
-minor, major or minor pentatonic). A box starts with an untimed step, *play the root*, to get
+minor, major or minor pentatonic). *What to play* decides what is asked in the box:
+
+- **Arpeggio** (the default) and **Lick** repeat one short phrase in every selected box before a
+  new phrase comes. An arpeggio is four notes from the root, 3rd and 5th; a lick is five notes
+  that move through the scale. You play the root to open the box and then the phrase, which is
+  shown as degrees and always lands on the 3rd or the 5th. Any octave inside the box counts. This
+  is about knowing the intervals, not about speed: there is no countdown, the notes can be played
+  as one line without pauses, and Space shows a note you cannot find. A slow right answer scores
+  as Solid instead of being marked down, and these answers are left out of the average times.
+- **Random degrees** asks every degree of the box once, against the clock, as described below.
+
+With random degrees a box starts with an untimed step, *play the root*, to get
 your hand in place. Then every degree of the scale is asked once in random order, and any place
 that degree occurs inside the box counts. A missed degree is asked again before the box is
 left. Then the next selected box, and round again with the degrees in a new order, until the
@@ -66,6 +77,7 @@ glance still works when a word is missed, and **R** says the prompt again.
 | Scale positions, new box | "G major, position 2. Play the root." (the key only at the start) |
 | Scale positions, degree | "Fifth." "Flat seventh." "Root." |
 | Answer shown (12 s or Space) | "Fret 3." or, in a box, "D. A string, fret 5." |
+| Scale positions, phrase | "Position 3. Same phrase. Root, then third, fifth, root, fifth." once per box; the notes that follow get no words |
 | Round end | "Round done. 18 of 20 first try. Average 2.4 seconds." |
 
 A sharp or flat is spoken under one of its two names, picked at random per question. An accepted
@@ -203,6 +215,7 @@ src/audio/voice.ts      spoken prompts (speechSynthesis, local voices only), tic
 src/game/progress.ts    per-exercise stats, mastery, answer log, points and levels, streaks, localStorage
 src/game/analytics.ts   averages per string, note, fret, position and day from the answer log
 src/game/scheduler.ts   what to ask next
+src/game/phrase.ts      the phrases that Scale positions repeats from box to box
 src/game/session.ts     one round as a state machine
 src/game/spoken.ts      what is said for each prompt, answer and round summary
 src/sync/               optional sign-in and sync: merge logic, backend interface, Nhost adapter

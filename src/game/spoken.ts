@@ -58,9 +58,11 @@ export function sayNote(pc: number, rng: () => number = Math.random): string {
  *
  * In a String sweep only the first string of a note is announced ("Every" "C sharp"): the
  * strings follow low to high, so you know the next one, and speaking it would only shut the
- * microphone while you are already playing.
+ * microphone while you are already playing. A phrase is said as a whole in the root step, for the
+ * same reason.
  */
 export function promptWords(q: Question, previous: Question | null, rng: () => number = Math.random): SpokenPrompt | null {
+  if (q.phrase) return null;
   if (q.position && q.degree) return { context: [], target: `${capital(sayDegree(q.degree))}.` };
   if (q.mode === 'sweep') {
     if (previous && previous.mode === 'sweep' && previous.pc === q.pc) return null;
@@ -73,6 +75,10 @@ export function promptWords(q: Question, previous: Question | null, rng: () => n
 export function introWords(q: Question, firstBox: boolean): string {
   const position = `position ${(q.position?.index ?? 0) + 1}`;
   const lead = firstBox && q.context ? `${sayName(q.context)}, ${position}` : capital(position);
+  if (q.phrase) {
+    const { degrees, repeat } = q.phrase;
+    return `${lead}. ${repeat ? 'Same phrase. ' : ''}Root, then ${degrees.map(sayDegree).join(', ')}.`;
+  }
   return `${lead}. Play the root.`;
 }
 
@@ -89,11 +95,12 @@ export function revealWords(q: Question): string {
 
 /** Saying the prompt again on request. Unlike promptWords this always says the whole thing. */
 export function repeatWords(q: Question, prompt: SpokenPrompt | null): string[] {
+  if (q.phrase) return [`${q.phrase.degrees.slice(q.phrase.step).map((d) => capital(sayDegree(d))).join(', ')}.`];
   if (prompt) return [...prompt.context, prompt.target];
   return [`${capital(sayString(q.string ?? 0))}.`];
 }
 
 export function summaryWords(total: number, firstTries: number, avgMs: number): string {
-  const average = firstTries ? ` Average ${(avgMs / 1000).toFixed(1)} seconds.` : '';
+  const average = firstTries && avgMs ? ` Average ${(avgMs / 1000).toFixed(1)} seconds.` : '';
   return `Round done. ${firstTries} of ${total} first try.${average}`;
 }

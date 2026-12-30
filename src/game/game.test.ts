@@ -324,7 +324,7 @@ describe('scheduler', () => {
   });
 
   it('walks the scale positions one box at a time, every degree once in random order', () => {
-    const scheduler = new Scheduler(settings({ mode: 'positions', tonic: 'G', scaleId: 'major' }), () => undefined, seededRng(), () => NOW);
+    const scheduler = new Scheduler(settings({ mode: 'positions', phrase: 'random', tonic: 'G', scaleId: 'major' }), () => undefined, seededRng(), () => NOW);
     expect(scheduler.roundLength()).toBe(35);
     const asked = Array.from({ length: 35 }, () => scheduler.next());
     expect(asked.map((q) => q.position!.index)).toEqual([0, 1, 2, 3, 4].flatMap((p) => new Array(7).fill(p)));
@@ -344,7 +344,7 @@ describe('scheduler', () => {
 
   it('practises only the chosen positions and repeats a missed degree before leaving the box', () => {
     const scheduler = new Scheduler(
-      settings({ mode: 'positions', tonic: 'A', scaleId: 'minorPent', length: 10, positions: [true, true, false, false, false] }),
+      settings({ mode: 'positions', phrase: 'random', tonic: 'A', scaleId: 'minorPent', length: 10, positions: [true, true, false, false, false] }),
       () => undefined,
       seededRng(5),
       () => NOW,
@@ -361,7 +361,7 @@ describe('scheduler', () => {
 
   it('keeps cycling through one selected box until the round length is reached', () => {
     const scheduler = new Scheduler(
-      settings({ mode: 'positions', tonic: 'G', scaleId: 'major', length: 20, positions: [false, true, false, false, false] }),
+      settings({ mode: 'positions', phrase: 'random', tonic: 'G', scaleId: 'major', length: 20, positions: [false, true, false, false, false] }),
       () => undefined,
       seededRng(4),
       () => NOW,
@@ -376,7 +376,7 @@ describe('scheduler', () => {
   });
 
   it('rounds the round to whole boxes and visits every selected box at least once', () => {
-    const lengthOf = (patch: Partial<Settings>) => new Scheduler(settings({ mode: 'positions', tonic: 'A', ...patch }), () => undefined, seededRng(), () => NOW).roundLength();
+    const lengthOf = (patch: Partial<Settings>) => new Scheduler(settings({ mode: 'positions', phrase: 'random', tonic: 'A', ...patch }), () => undefined, seededRng(), () => NOW).roundLength();
     const one = [true, false, false, false, false];
     expect(lengthOf({ scaleId: 'minorPent', length: 10, positions: one })).toBe(10);
     expect(lengthOf({ scaleId: 'minorPent', length: 40, positions: one })).toBe(40);
@@ -386,7 +386,7 @@ describe('scheduler', () => {
     expect(lengthOf({ scaleId: 'major', length: 10 })).toBe(35);
 
     const scheduler = new Scheduler(
-      settings({ mode: 'positions', tonic: 'A', scaleId: 'minorPent', length: 20, positions: [true, false, true, false, false] }),
+      settings({ mode: 'positions', phrase: 'random', tonic: 'A', scaleId: 'minorPent', length: 20, positions: [true, false, true, false, false] }),
       () => undefined,
       seededRng(),
       () => NOW,
@@ -397,7 +397,7 @@ describe('scheduler', () => {
 
   it('asks a degree missed in a later pass again before that pass ends', () => {
     const scheduler = new Scheduler(
-      settings({ mode: 'positions', tonic: 'A', scaleId: 'minorPent', length: 10, positions: [true, false, false, false, false] }),
+      settings({ mode: 'positions', phrase: 'random', tonic: 'A', scaleId: 'minorPent', length: 10, positions: [true, false, false, false, false] }),
       () => undefined,
       seededRng(6),
       () => NOW,
@@ -524,7 +524,7 @@ describe('session', () => {
 
   it('starts each scale box with an untimed step: play the root', () => {
     const scheduler = new Scheduler(
-      settings({ mode: 'positions', tonic: 'G', scaleId: 'majorPent', positions: [true, true, false, false, false] }),
+      settings({ mode: 'positions', phrase: 'random', tonic: 'G', scaleId: 'majorPent', positions: [true, true, false, false, false] }),
       () => undefined,
       seededRng(2),
       () => NOW,
@@ -555,7 +555,7 @@ describe('session', () => {
 
   it('shows the root step once when the same box is repeated, and again when the box changes', () => {
     const play = (patch: Partial<Settings>) => {
-      const scheduler = new Scheduler(settings({ mode: 'positions', tonic: 'G', scaleId: 'majorPent', length: 20, ...patch }), () => undefined, seededRng(2), () => NOW);
+      const scheduler = new Scheduler(settings({ mode: 'positions', phrase: 'random', tonic: 'G', scaleId: 'majorPent', length: 20, ...patch }), () => undefined, seededRng(2), () => NOW);
       const s = new Session(scheduler, scheduler.roundLength(), 0);
       const intros: number[] = [];
       let t = 0;
@@ -577,7 +577,7 @@ describe('session', () => {
 
   it('accepts a degree anywhere in the box, nudges outside it, and extends the round after a miss', () => {
     const scheduler = new Scheduler(
-      settings({ mode: 'positions', tonic: 'G', scaleId: 'major', length: 10, positions: [true, false, false, false, false] }),
+      settings({ mode: 'positions', phrase: 'random', tonic: 'G', scaleId: 'major', length: 10, positions: [true, false, false, false, false] }),
       () => undefined,
       seededRng(2),
       () => NOW,

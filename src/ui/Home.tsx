@@ -1,4 +1,5 @@
-import { noteChoice, noteFlags, progressStore, type Mode, type PositionHelp } from '../game/progress';
+import { noteChoice, noteFlags, progressStore, type Mode, type PhraseKind, type PositionHelp } from '../game/progress';
+import { phraseRoundSize } from '../game/phrase';
 import { enabledPositions, positionRoundSize } from '../game/scheduler';
 import { SCALES, SCALE_IDS, STRING_NAMES, buildScale, parseNote, positionsOf } from '../music/theory';
 import { positionFrets } from './Game';
@@ -9,13 +10,19 @@ import { MasteryMap, PositionGrid } from './MasteryMap';
 const MODES: { id: Mode; title: string; blurb: string }[] = [
   { id: 'sweep', title: 'String sweep', blurb: 'One note on every string, low to high. The classic “find every C” drill.' },
   { id: 'notes', title: 'Note finder', blurb: '“Play C on the G string.” Random notes, weighted toward the ones you are slow on.' },
-  { id: 'positions', title: 'Scale positions', blurb: '“G major, position 2: play the 5th.” Every degree of one box in random order, then the next box, round and round.' },
+  { id: 'positions', title: 'Scale positions', blurb: '“G major, position 2: play the 5th.” The same short phrase in one box after the other, or every degree in random order.' },
 ];
 
 const HELP: { id: PositionHelp; label: string }[] = [
   { id: 'shape', label: 'Scale shape' },
   { id: 'roots', label: 'Roots only' },
   { id: 'none', label: 'Nothing' },
+];
+
+const PHRASES: { id: PhraseKind; label: string; blurb: string }[] = [
+  { id: 'arpeggio', label: 'Arpeggio', blurb: 'Root, 3rd and 5th in a new order, the same in every selected position. Ends on the 3rd or the 5th.' },
+  { id: 'lick', label: 'Lick', blurb: 'Five notes through the scale, the same in every selected position. Ends on the 3rd or the 5th.' },
+  { id: 'random', label: 'Random degrees', blurb: 'Every degree of a position once in random order, against the clock.' },
 ];
 
 interface Props {
@@ -36,6 +43,7 @@ export function Home({ onStart }: Props) {
   const boxes = positionsOf(scale);
   const selectedBoxes = enabledPositions(settings).length;
   const positionRound = positionRoundSize(settings.length, scale.notes.length, selectedBoxes);
+  const phraseRound = settings.phrase === 'random' ? null : phraseRoundSize(settings.length, settings.phrase, selectedBoxes);
   const togglePosition = (p: number) => {
     const positions = settings.positions.map((on, i) => (i === p ? !on : on));
     if (positions.some(Boolean)) set({ positions });
@@ -126,6 +134,25 @@ export function Home({ onStart }: Props) {
                 </div>
               </div>
               <div className="option">
+                <span className="option-label">What to play</span>
+                <div className="chips">
+                  {PHRASES.map((p) => (
+                    <button
+                      key={p.id}
+                      className={settings.phrase === p.id ? 'chip chip-on' : 'chip'}
+                      aria-pressed={settings.phrase === p.id}
+                      onClick={() => set({ phrase: p.id })}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+                <p className="muted small">
+                  {PHRASES.find((p) => p.id === settings.phrase)?.blurb}
+                  {phraseRound && selectedBoxes === 1 ? ' Select two or more positions to repeat it across the neck.' : ''}
+                </p>
+              </div>
+              <div className="option">
                 <span className="option-label">Show on the board while asking</span>
                 <div className="chips">
                   {HELP.map((h) => (
@@ -150,8 +177,10 @@ export function Home({ onStart }: Props) {
                   ))}
                 </div>
                 <p className="muted small">
-                  {positionRound.questions} questions: {positionRound.passes} {positionRound.passes === 1 ? 'pass' : 'passes'} of {scale.notes.length} degrees
-                  {positionRound.passes > selectedBoxes
+                  {phraseRound
+                    ? `${phraseRound.questions} notes: ${phraseRound.phrases} ${phraseRound.phrases === 1 ? 'phrase' : 'phrases'} of ${phraseRound.notes} notes, each in ${selectedBoxes} ${selectedBoxes === 1 ? 'position' : 'positions'}.`
+                    : `${positionRound.questions} questions: ${positionRound.passes} ${positionRound.passes === 1 ? 'pass' : 'passes'} of ${scale.notes.length} degrees`}
+                  {phraseRound ? null : positionRound.passes > selectedBoxes
                     ? `, going round the selected ${selectedBoxes === 1 ? 'box' : 'boxes'} again in a new order.`
                     : selectedBoxes > 1
                       ? ', every selected box once.'
