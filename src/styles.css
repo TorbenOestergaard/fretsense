@@ -638,7 +638,6 @@ select {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
   gap: 10px;
-  margin-top: 8px;
 }
 .mode {
   text-align: left;
@@ -1282,4 +1281,85 @@ select {
 button:disabled {
   opacity: 0.5;
   cursor: default;
+}
+
+/* Scale over the whole neck, on the Practice page */
+:root {
+  --note: #1d212a;
+  --note-edge: #4a5263;
+  --note-root: #9be8b0;
+  --note-root-ink: #0f2a18;
+}
+:root[data-theme='light'] {
+  --note: #ffffff;
+  --note-edge: #a3abba;
+  --note-root: #7fdc9b;
+  --note-root-ink: #0f2a18;
+}
+.scale-board {
+  min-width: 0;
+}
+/* Below this width the notes would be too small to read, so the neck scrolls sideways instead. */
+.scale-scroll {
+  overflow-x: auto;
+}
+.scale-scroll > div {
+  min-width: 860px;
+}
+.scale-caption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  min-height: 20px;
+  margin-top: 6px;
+}
+.scale-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.scale-key i {
+  width: 12px;
+  height: 12px;
+  border-radius: 99px;
+}
+.fb-note-text {
+  pointer-events: none;
+}
+.fb-note-main {
+  font-size: 17px;
+  font-weight: 750;
+}
+.fb-note-sub {
+  font-size: 12.5px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+.chip-shape {
+  margin-left: 4px;
+  font-weight: 600;
+}
+.scale-zones {
+  position: relative;
+}
+.scale-zone {
+  position: absolute;
+  height: 25px;
+  padding: 0 4px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  line-height: 1;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.scale-zone-on {
+  color: var(--text);
+  border-color: rgba(169, 155, 255, 0.55);
+}
+.scale-zone-lit,
+.scale-zone-lit:hover {
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-color: var(--accent);
 }

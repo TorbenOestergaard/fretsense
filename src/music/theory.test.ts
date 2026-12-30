@@ -65,12 +65,12 @@ describe('scale positions', () => {
   const frets = (tonic: string, id: Parameters<typeof buildScale>[1]) => positionsOf(buildScale(tonic, id)).map((p) => [p.lo, p.hi]);
 
   it('places the five major boxes where guitarists expect them', () => {
-    expect(frets('G', 'major')).toEqual([[2, 5], [4, 8], [7, 10], [9, 13], [11, 15]]);
+    expect(frets('G', 'major')).toEqual([[2, 5], [4, 8], [7, 10], [9, 13], [0, 4]]);
     expect(positionsOf(buildScale('G', 'major')).map((p) => p.shape)).toEqual(['E shape', 'D shape', 'C shape', 'A shape', 'G shape']);
   });
 
   it('numbers minor boxes from the one with the root on the low E string', () => {
-    expect(frets('A', 'minorPent')).toEqual([[5, 8], [7, 10], [9, 13], [12, 15], [2, 5]]);
+    expect(frets('A', 'minorPent')).toEqual([[5, 8], [7, 10], [9, 13], [0, 3], [2, 5]]);
     const first = positionsOf(buildScale('A', 'minorPent'))[0];
     // The familiar A minor pentatonic box: two notes per string between frets 5 and 8.
     expect(first.cells.map((c) => `${c.string}:${c.fret}`)).toEqual(['0:5', '0:8', '1:5', '1:7', '2:5', '2:7', '3:5', '3:7', '4:5', '4:8', '5:5', '5:8']);
@@ -97,5 +97,20 @@ describe('scale positions', () => {
         }
       }
     }
+  });
+
+  it('plays a box by the open strings when it goes there, with fret -1 moved to the string below', () => {
+    const box = (tonic: string, index: number) => positionsOf(buildScale(tonic, 'major'))[index];
+    const perString = (b: ReturnType<typeof box>) => [0, 1, 2, 3, 4, 5].map((s) => b.cells.filter((c) => c.string === s).map((c) => c.fret));
+    // The open position of E, C and G major, as every method book has it.
+    expect(perString(box('E', 0))).toEqual([[0, 2, 4], [0, 2, 4], [1, 2, 4], [1, 2], [0, 2, 4], [0, 2]]);
+    expect(perString(box('C', 2))).toEqual([[0, 1, 3], [0, 2, 3], [0, 2, 3], [0, 2], [0, 1, 3], [0, 1, 3]]);
+    expect(perString(box('G', 4))).toEqual([[0, 2, 3], [0, 2, 3], [0, 2, 4], [0, 2], [0, 1, 3], [0, 2, 3]]);
+  });
+
+  it('gives the same box an octave up only where all of it fits', () => {
+    const boxes = positionsOf(buildScale('C', 'major'));
+    expect(boxes.map((b) => b.octaveUp.length > 0)).toEqual([false, false, true, false, false]);
+    expect(boxes[2].octaveUp).toEqual(boxes[2].cells.map((c) => ({ ...c, fret: c.fret + 12 })));
   });
 });

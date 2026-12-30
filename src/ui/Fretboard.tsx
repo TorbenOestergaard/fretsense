@@ -4,9 +4,13 @@ export interface CellStyle {
   label?: string;
   fill: string;
   text?: string;
-  shape?: 'pill' | 'dot';
+  /** 'note' is a large circle with room for a second line; give the board a taller `row` for it. */
+  shape?: 'pill' | 'dot' | 'note';
   opacity?: number;
   stroke?: string;
+  strokeWidth?: number;
+  /** Second line, in a 'note'. */
+  sub?: string;
 }
 
 interface Props {
@@ -19,23 +23,24 @@ interface Props {
   maxFret?: number;
   /** Fret range to shade, e.g. the scale position being practised. */
   band?: { lo: number; hi: number } | null;
+  /** Distance between strings, in drawing units (the board is 1000 wide). */
+  row?: number;
 }
 
 const W = 1000;
 const LEFT = 40;
 const OPEN_W = 56;
 const RIGHT = 10;
-const TOP = 26;
-const ROW = 34;
 const NUT_X = LEFT + OPEN_W;
-const BOTTOM = TOP + (STRING_COUNT - 1) * ROW;
-const H = BOTTOM + 46;
 const INLAYS = [3, 5, 7, 9];
 
-/** High E on top, low E at the bottom - the same way tab and chord diagrams are drawn. */
-const stringY = (string: number) => TOP + (STRING_COUNT - 1 - string) * ROW;
-
-export function Fretboard({ cell, highlightString = null, onCellClick, label, maxFret = MAX_FRET, band = null }: Props) {
+export function Fretboard({ cell, highlightString = null, onCellClick, label, maxFret = MAX_FRET, band = null, row: ROW = 34 }: Props) {
+  const EDGE = ROW * 0.44;
+  const TOP = Math.max(26, ROW * 0.68);
+  const BOTTOM = TOP + (STRING_COUNT - 1) * ROW;
+  const H = BOTTOM + EDGE + 31;
+  /** High E on top, low E at the bottom - the same way tab and chord diagrams are drawn. */
+  const stringY = (string: number) => TOP + (STRING_COUNT - 1 - string) * ROW;
   const FRET_W = (W - LEFT - OPEN_W - RIGHT) / maxFret;
   const fretX = (fret: number) => (fret === 0 ? LEFT + OPEN_W / 2 : NUT_X + (fret - 0.5) * FRET_W);
   const strings = Array.from({ length: STRING_COUNT }, (_, s) => s);
@@ -47,17 +52,17 @@ export function Fretboard({ cell, highlightString = null, onCellClick, label, ma
 
   return (
     <svg className="fretboard" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
-      <rect x={NUT_X} y={TOP - 15} width={W - RIGHT - NUT_X} height={BOTTOM - TOP + 30} rx={6} className="fb-board" />
-      {band && <rect x={bandX} y={TOP - 15} width={bandW} height={BOTTOM - TOP + 30} rx={6} className="fb-band" />}
+      <rect x={NUT_X} y={TOP - EDGE} width={W - RIGHT - NUT_X} height={BOTTOM - TOP + 2 * EDGE} rx={6} className="fb-board" />
+      {band && <rect x={bandX} y={TOP - EDGE} width={bandW} height={BOTTOM - TOP + 2 * EDGE} rx={6} className="fb-band" />}
       {inlays.map((f) => (
         <circle key={f} cx={fretX(f)} cy={midY} r={7} className="fb-inlay" />
       ))}
       <circle cx={fretX(12)} cy={midY - ROW} r={7} className="fb-inlay" />
       <circle cx={fretX(12)} cy={midY + ROW} r={7} className="fb-inlay" />
       {frets.slice(1).map((f) => (
-        <line key={f} x1={NUT_X + f * FRET_W} x2={NUT_X + f * FRET_W} y1={TOP - 15} y2={BOTTOM + 15} className="fb-fret" />
+        <line key={f} x1={NUT_X + f * FRET_W} x2={NUT_X + f * FRET_W} y1={TOP - EDGE} y2={BOTTOM + EDGE} className="fb-fret" />
       ))}
-      <rect x={NUT_X - 3} y={TOP - 15} width={6} height={BOTTOM - TOP + 30} rx={2} className="fb-nut" />
+      <rect x={NUT_X - 3} y={TOP - EDGE} width={6} height={BOTTOM - TOP + 2 * EDGE} rx={2} className="fb-nut" />
 
       {strings.map((s) => {
         const active = highlightString === s;
@@ -82,7 +87,7 @@ export function Fretboard({ cell, highlightString = null, onCellClick, label, ma
         <text
           key={f}
           x={fretX(f)}
-          y={BOTTOM + 38}
+          y={BOTTOM + EDGE + 23}
           textAnchor="middle"
           className={inlays.includes(f) || f === 12 ? 'fb-num fb-num-mark' : 'fb-num'}
         >
@@ -100,12 +105,25 @@ export function Fretboard({ cell, highlightString = null, onCellClick, label, ma
             const pillW = Math.min(FRET_W, OPEN_W) - 8;
             return (
               <g key={`${s}-${f}`} opacity={style.opacity ?? 1}>
-                {style.shape === 'dot' ? (
+                {style.shape === 'note' ? (
+                  <circle cx={x} cy={y} r={ROW * 0.43} fill={style.fill} stroke={style.stroke ?? 'none'} strokeWidth={style.strokeWidth ?? 1.5} />
+                ) : style.shape === 'dot' ? (
                   <circle cx={x} cy={y} r={14} fill={style.fill} stroke={style.stroke ?? 'none'} strokeWidth={2.5} />
                 ) : (
                   <rect x={x - pillW / 2} y={y - 13} width={pillW} height={26} rx={8} fill={style.fill} stroke={style.stroke ?? 'none'} />
                 )}
-                {style.label && (
+                {style.shape === 'note' ? (
+                  <text x={x} textAnchor="middle" fill={style.text ?? '#fff'} className="fb-note-text">
+                    <tspan x={x} y={style.sub ? y - 1 : y + 6} className="fb-note-main">
+                      {style.label}
+                    </tspan>
+                    {style.sub && (
+                      <tspan x={x} y={y + 13} className="fb-note-sub">
+                        {style.sub}
+                      </tspan>
+                    )}
+                  </text>
+                ) : style.label && (
                   <text x={x} y={y + 4.5} textAnchor="middle" fill={style.text ?? '#fff'} className="fb-cell-text">
                     {style.label}
                   </text>
