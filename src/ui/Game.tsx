@@ -82,9 +82,9 @@ export function Game({ onDone, onQuit }: Props) {
   const repeat = () => {
     if (!voice.active || run.waiting) return;
     const q = run.question;
-    if (run.phase === 'intro') voice.say([introWords(q, run.index === 0)]);
+    if (run.phase === 'intro') voice.say(introWords(q, run.index === 0));
     else if (run.phase === 'asking') voice.say(repeatWords(q, spoken.current?.index === run.index ? spoken.current.prompt : null));
-    else if (run.phase === 'revealed') voice.say([revealWords(q)]);
+    else if (run.phase === 'revealed') voice.say(revealWords(q));
   };
 
   useEffect(() => {
@@ -130,7 +130,7 @@ export function Game({ onDone, onQuit }: Props) {
     announced.current = stage;
     const q = run.question;
     if (run.phase === 'intro') {
-      if (speak) voice.say([introWords(q, run.index === 0)]);
+      if (speak) voice.say(introWords(q, run.index === 0));
     } else if (run.phase === 'asking') {
       if (spoken.current?.index !== run.index) {
         spoken.current = { index: run.index, prompt: promptWords(q, previousQuestion.current) };
@@ -150,10 +150,10 @@ export function Game({ onDone, onQuit }: Props) {
         rerender();
       }
     } else if (run.phase === 'revealed') {
-      if (speak) voice.say([revealWords(q)]);
+      if (speak) voice.say(revealWords(q));
     } else if (run.phase === 'feedback') {
       voice.cancel();
-      if (speak) voice.tick();
+      if (speak) voice.tap();
     }
   });
 
@@ -162,7 +162,7 @@ export function Game({ onDone, onQuit }: Props) {
     if (!finished) return;
     const firstTries = run.results.filter((r) => r.firstTry);
     const avgMs = firstTries.length ? firstTries.reduce((sum, r) => sum + r.ms, 0) / firstTries.length : 0;
-    if (voice.active) voice.say([summaryWords(run.results.length, firstTries.length, avgMs)]);
+    if (voice.active) voice.say(summaryWords(run.results.length, firstTries.length, avgMs));
     progressStore.addSession({
       t: Date.now(),
       mode: session.mode,
@@ -252,7 +252,7 @@ export function Game({ onDone, onQuit }: Props) {
           }}
           disabled={!voiceState.available}
           aria-pressed={voiceState.on && voiceState.available}
-          title={voiceState.available ? `Spoken prompts (V). Voice: ${voiceState.voiceName}` : 'No English voice is installed on this computer'}
+          title={voiceState.available ? 'Spoken prompts (V)' : 'The spoken prompts could not be loaded'}
         >
           Voice {voiceState.on && voiceState.available ? 'on' : 'off'}
         </button>

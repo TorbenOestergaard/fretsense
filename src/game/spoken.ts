@@ -1,8 +1,11 @@
-import { STRING_NAMES, fretMidi, pcName, isNatural } from '../music/theory';
+import { POSITION_MAX_FRET, SCALES, SCALE_IDS, STRING_COUNT, STRING_NAMES, buildScale, fretMidi, isNatural, pcName } from '../music/theory';
 import type { Question } from './scheduler';
 
 // What the app says when prompts are spoken. Kept apart from the speech engine so that the
 // wording can be tested, and short: every word delays the moment you can play.
+//
+// Speech is played from recorded clips, one per phrase, so everything said here is put together
+// from the phrases in spokenPhrases(). A new wording needs new clips: see scripts/make-voice.py.
 //
 // The context comes first and the word to act on last ("G string." then "C sharp."). The
 // reaction clock starts when that last word begins to sound.
@@ -70,21 +73,21 @@ export function promptWords(q: Question, previous: Question | null, rng: () => n
 }
 
 /** The untimed step when a scale box starts. The key is only named at the start of the round. */
-export function introWords(q: Question, firstBox: boolean): string {
-  const position = `position ${(q.position?.index ?? 0) + 1}`;
-  const lead = firstBox && q.context ? `${sayName(q.context)}, ${position}` : capital(position);
-  return `${lead}. Play the root.`;
+export function introWords(q: Question, firstBox: boolean): string[] {
+  const position = `Position ${(q.position?.index ?? 0) + 1}.`;
+  const key = firstBox && q.context ? [`${sayName(q.context)}.`] : [];
+  return [...key, position, 'Play the root.'];
 }
 
-/** The answer, when it is shown after the time limit: "Fret 3." or "D. A string, fret 5." */
-export function revealWords(q: Question): string {
+/** The answer, when it is shown after the time limit: "Fret 3." or "D." "A string." "Fret 5." */
+export function revealWords(q: Question): string[] {
   if (q.position) {
     // A degree can sit in two places in a box, an octave apart; the lower one is enough.
     const cell = [...q.cells].sort((a, b) => fretMidi(a.string, a.fret) - fretMidi(b.string, b.fret))[0];
-    if (!cell) return `${sayName(q.noteName)}.`;
-    return `${sayName(q.noteName)}. ${capital(sayString(cell.string))}, ${sayFret(cell.fret)}.`;
+    if (!cell) return [`${sayName(q.noteName)}.`];
+    return [`${sayName(q.noteName)}.`, `${capital(sayString(cell.string))}.`, `${capital(sayFret(cell.fret))}.`];
   }
-  return `${capital(q.cells.map((c) => sayFret(c.fret)).join(' or '))}.`;
+  return [`${capital(q.cells.map((c) => sayFret(c.fret)).join(' or '))}.`];
 }
 
 /** Saying the prompt again on request. Unlike promptWords this always says the whole thing. */
@@ -93,7 +96,43 @@ export function repeatWords(q: Question, prompt: SpokenPrompt | null): string[] 
   return [`${capital(sayString(q.string ?? 0))}.`];
 }
 
-export function summaryWords(total: number, firstTries: number, avgMs: number): string {
-  const average = firstTries ? ` Average ${(avgMs / 1000).toFixed(1)} seconds.` : '';
-  return `Round done. ${firstTries} of ${total} first try.${average}`;
+/** The highest number there is a clip for; a round is far shorter than this. */
+export const MAX_SPOKEN_NUMBER = 80;
+
+/** "Round done." "18" "of" "20" "first try." "Average" "2" "point 4 seconds." */
+export function summaryWords(total: number, firstTries: number, avgMs: number): string[] {
+  const words = ['Round done.'];
+  if (total > MAX_SPOKEN_NUMBER) return words;
+  words.push(`${firstTries}`, 'of', `${total}`, 'first try.');
+  if (firstTries) {
+    const [whole, tenth] = (avgMs / 1000).toFixed(1).split('.');
+    words.push('Average', whole, `point ${tenth} seconds.`);
+  }
+  return words;
+}
+
+const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
+
+/** Every phrase the functions above can return. There is one clip for each of them. */
+export function spokenPhrases(): string[] {
+  const phrases = new Set<string>(['Every', 'Play the root.', 'Round done.', 'of', 'first try.', 'Average', 'Open or fret 12.']);
+  // For the phrase exercise in Scale positions: "Same phrase." "Root, then" "Third." "Fifth."
+  phrases.add('Same phrase.').add('Root, then');
+  for (const string of range(0, STRING_COUNT - 1)) phrases.add(`${capital(sayString(string))}.`);
+  for (const pc of range(0, 11)) for (const pick of [0, 1]) phrases.add(`${sayNote(pc, () => pick)}.`);
+  for (const id of SCALE_IDS) {
+    for (const tonic of SCALES[id].tonics) {
+      const scale = buildScale(tonic, id);
+      phrases.add(`${sayName(scale.name)}.`);
+      for (const note of scale.notes) {
+        phrases.add(`${sayName(note.name)}.`); // includes C flat and E sharp
+        phrases.add(`${capital(sayDegree(note.degree))}.`);
+      }
+    }
+  }
+  for (const position of range(1, 5)) phrases.add(`Position ${position}.`);
+  for (const fret of range(0, POSITION_MAX_FRET)) phrases.add(`${capital(sayFret(fret))}.`);
+  for (const n of range(0, MAX_SPOKEN_NUMBER)) phrases.add(`${n}`);
+  for (const tenth of range(0, 9)) phrases.add(`point ${tenth} seconds.`);
+  return [...phrases];
 }

@@ -63,20 +63,22 @@ glance still works when a word is missed, and **R** says the prompt again.
 | --- | --- |
 | Note finder | "G string." "C sharp." |
 | String sweep | "Every" "C sharp." once per note; the strings that follow get no words |
-| Scale positions, new box | "G major, position 2. Play the root." (the key only at the start) |
+| Scale positions, new box | "G major." "Position 2." "Play the root." (the key only at the start) |
 | Scale positions, degree | "Fifth." "Flat seventh." "Root." |
-| Answer shown (12 s or Space) | "Fret 3." or, in a box, "D. A string, fret 5." |
+| Answer shown (12 s or Space) | "Fret 3." or, in a box, "D." "A string." "Fret 5." |
 | Round end | "Round done. 18 of 20 first try. Average 2.4 seconds." |
 
 A sharp or flat is spoken under one of its two names, picked at random per question. An accepted
-answer gives a short tick and a wrong note a low thud.
+answer gives a soft tap and a wrong note a low thud.
 
-- **Voice.** The browser's built-in speech with a voice installed on the computer (Samantha on
-  a Mac, if present). Voices that work through a server, such as Chrome's "Google" voices, are
-  never used, so nothing leaves the browser. Without a local English voice the button is disabled.
+- **Voice.** Clips that ship with the app (American English), so it sounds the same on every
+  computer and nothing leaves the browser. They were made with
+  [Kokoro](https://github.com/thewh1teagle/kokoro-onnx), an open speech model, by
+  `scripts/make-voice.py`. The file (about 1.3 MB) is only fetched when voice is on. New wording in
+  `src/game/spoken.ts` needs the script to be run again; a test fails until it is.
 - **The microphone hears the speaker.** While the app speaks, and for 200 ms after, the
   listening is switched off, and the background level estimate is frozen. A note plucked before
-  the prompt has finished is therefore not heard: play it again. The tick and the thud are noise
+  the prompt has finished is therefore not heard: play it again. The tap and the thud are noise
   without a pitch, which the detector ignores anyway.
 - **Timing.** The clock starts when the last word, the one to act on, begins to sound. Hearing
   that word is then inside the measured time, as reading is for a prompt on the screen. In a
@@ -199,7 +201,7 @@ src/music/theory.ts     tuning, note names, scales, degree spelling
 src/audio/pitch.ts      pitch + level + noise gate per analysis window
 src/audio/noteTracker.ts  pitch stream -> one event per pluck
 src/audio/mic.ts        microphone / test-tone source, Web Audio wiring
-src/audio/voice.ts      spoken prompts (speechSynthesis, local voices only), tick and thud
+src/audio/voice.ts      spoken prompts (plays the clips in src/audio/clips/), tap and thud
 src/game/progress.ts    per-exercise stats, mastery, answer log, points and levels, streaks, localStorage
 src/game/analytics.ts   averages per string, note, fret, position and day from the answer log
 src/game/scheduler.ts   what to ask next
