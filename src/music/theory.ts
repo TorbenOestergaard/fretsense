@@ -190,6 +190,9 @@ export function scaleNoteFor(scale: Scale, pc: number): ScaleNote | undefined {
 // the low E string. Minor scales use the windows of their relative major, numbered from the box
 // that has the minor root under the first finger on the low E string (the familiar "position 1"
 // of the minor pentatonic).
+//
+// Every box is played as low on the neck as it goes, so a box that fits by the open strings is
+// there and not at fret 12. Position 1 is therefore not always the lowest one.
 
 /** Highest fret drawn in position practice; the upper boxes of some keys reach past fret 12. */
 export const POSITION_MAX_FRET = 15;
@@ -209,6 +212,8 @@ export interface ScalePosition {
   lo: number;
   hi: number;
   cells: PositionCell[];
+  /** The same box an octave up, where all of it is still on the board; otherwise empty. */
+  octaveUp: PositionCell[];
 }
 
 const BOXES = [
@@ -229,44 +234,47 @@ export function positionsOf(scale: Scale): ScalePosition[] {
   const majorPc = (tonicPc + (minor ? 3 : 0)) % 12;
   const rootFret = (majorPc - pcOf(STRING_OPEN_MIDI[0]) + 12) % 12;
   const order = minor ? [4, 0, 1, 2, 3] : [0, 1, 2, 3, 4];
-  let previousLo = -1;
   return order.map((boxIdx, index) => {
     const box = BOXES[boxIdx];
-    let lo = rootFret + box.lo;
-    let hi = rootFret + box.hi;
-    // Use the octave that fits the board, preferring to keep moving up the neck from box to box.
-    const fits = [-12, 0, 12].filter((k) => lo + k >= 0 && hi + k <= POSITION_MAX_FRET);
-    const shift = fits.find((k) => lo + k > previousLo) ?? fits[0] ?? 0;
-    lo += shift;
-    hi += shift;
-    previousLo = lo;
-    const cells: PositionCell[] = [];
+    const window: PositionCell[] = [];
     for (let string = 0; string < STRING_COUNT; string++) {
-      for (let fret = Math.max(0, lo); fret <= hi; fret++) {
+      for (let fret = rootFret + box.lo; fret <= rootFret + box.hi; fret++) {
         const pc = pcOf(fretMidi(string, fret));
         const note = scaleNoteFor(scale, pc);
-        if (note) cells.push({ string, fret, pc, degree: note.degree });
+        if (note) window.push({ string, fret, pc, degree: note.degree });
       }
     }
-    // Report the frets the box actually uses (a pentatonic box is narrower than its parent scale's).
+    // The frets the box actually uses (a pentatonic box is narrower than its parent scale's).
+    const lowest = Math.min(...window.map((c) => c.fret));
+    // Fret -1 still counts as by the open strings: see behindNut.
+    const shift = -12 * Math.floor((lowest + 1) / 12);
+    const at = (k: number) => window.map((c) => ({ ...c, fret: c.fret + k }));
+    const cells = behindNut(at(shift));
+    const up = at(shift + 12);
     const used = cells.map((c) => c.fret);
-    return { index, shape: `${minor ? box.minorShape : box.shape} shape`, lo: Math.min(...used), hi: Math.max(...used), cells };
+    return {
+      index,
+      shape: `${minor ? box.minorShape : box.shape} shape`,
+      lo: Math.min(...used),
+      hi: Math.max(...used),
+      cells,
+      octaveUp: up.every((c) => c.fret <= POSITION_MAX_FRET) ? up : [],
+    };
   });
 }
 
-export interface NeckCell extends PositionCell {
-  /** The same shape an octave lower, not the frets the round asks for. */
-  copy: boolean;
-}
-
 /**
- * Where a position lies on a neck drawn from the open strings to `maxFret`. A box that runs past
- * the end is cut off there, and starts over an octave lower by the nut, so both parts are given.
+ * A box by the open strings can reach one fret behind the nut. Those notes are played on the
+ * string below instead, which gives the usual open position (in G major the F sharp on the G
+ * string becomes fret 4 on the D string). On the low E string there is no such string.
  */
-export function positionOnNeck(box: ScalePosition, maxFret = MAX_FRET): NeckCell[] {
-  const own = box.cells.filter((c) => c.fret <= maxFret).map((c) => ({ ...c, copy: false }));
-  if (box.hi <= maxFret) return own;
-  const taken = new Set(own.map((c) => `${c.string}:${c.fret}`));
-  const lower = box.cells.map((c) => ({ ...c, fret: c.fret - 12, copy: true }));
-  return own.concat(lower.filter((c) => c.fret >= 0 && !taken.has(`${c.string}:${c.fret}`)));
+function behindNut(cells: PositionCell[]): PositionCell[] {
+  const onBoard = cells.filter((c) => c.fret >= 0);
+  for (const c of cells) {
+    if (c.fret >= 0 || c.string === 0) continue;
+    const string = c.string - 1;
+    const fret = fretMidi(c.string, c.fret) - STRING_OPEN_MIDI[string];
+    if (!onBoard.some((o) => o.string === string && o.fret === fret)) onBoard.push({ ...c, string, fret });
+  }
+  return onBoard.sort((a, b) => a.string - b.string || a.fret - b.fret);
 }

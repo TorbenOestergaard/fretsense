@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { MAX_FRET, fretMidi, pcOf, positionOnNeck, scaleNoteFor, type Scale, type ScalePosition } from '../music/theory';
+import { POSITION_MAX_FRET, fretMidi, pcOf, scaleNoteFor, type PositionCell, type Scale, type ScalePosition } from '../music/theory';
 import { Fretboard, type CellStyle } from './Fretboard';
 import { positionFrets, positionTitle } from './Game';
 
@@ -18,19 +18,21 @@ interface Props {
 const ROOT = 'var(--note-root)';
 const ROOT_INK = 'var(--note-root-ink)';
 
-/** The chosen scale from the open strings to fret 12, every note as interval and name. */
+/** The chosen scale from the open strings to fret 15, every note as interval and name. */
 export function ScaleBoard({ scale, boxes, selected, lit, onLight, onToggle }: Props) {
   const litBox = lit === null ? null : boxes[lit];
-  const litCells = new Map(litBox ? positionOnNeck(litBox).map((c) => [`${c.string}:${c.fret}`, c]) : []);
-  const inRound = new Set(boxes.filter((b) => selected[b.index]).flatMap((b) => positionOnNeck(b).map((c) => `${c.string}:${c.fret}`)));
+  const keys = (cells: PositionCell[] = []) => cells.map((c) => `${c.string}:${c.fret}`);
+  const litCells = new Set(keys(litBox?.cells));
+  const litOctave = new Set(keys(litBox?.octaveUp));
+  const inRound = new Set(boxes.filter((b) => selected[b.index]).flatMap((b) => keys([...b.cells, ...b.octaveUp])));
 
   // On a narrow screen the neck scrolls: bring the lit position into view.
   const scroller = useRef<HTMLDivElement>(null);
-  const middle = litBox && (Math.min(litBox.hi, MAX_FRET) + litBox.lo) / 2;
+  const middle = litBox && (litBox.hi + litBox.lo) / 2;
   useEffect(() => {
     const el = scroller.current;
     if (!el || middle === null) return;
-    el.scrollTo({ left: el.scrollWidth * (0.1 + (0.9 * middle) / MAX_FRET) - el.clientWidth / 2, behavior: 'smooth' });
+    el.scrollTo({ left: el.scrollWidth * (0.1 + (0.9 * middle) / POSITION_MAX_FRET) - el.clientWidth / 2, behavior: 'smooth' });
   }, [middle]);
 
   const cell = (string: number, fret: number): CellStyle | null => {
@@ -48,22 +50,20 @@ export function ScaleBoard({ scale, boxes, selected, lit, onLight, onToggle }: P
     };
     // At rest, notes outside every position in the round step back.
     if (!litBox) return inRound.has(key) ? style : { ...style, opacity: 0.3 };
-    const hit = litCells.get(key);
-    if (!hit) return { ...style, opacity: 0.22 };
-    if (hit.copy) return { ...style, opacity: 0.6 };
+    if (!litCells.has(key)) return { ...style, opacity: litOctave.has(key) ? 0.6 : 0.22 };
     return { ...style, stroke: root ? ROOT : 'var(--accent)', strokeWidth: 2.5 };
   };
 
-  const clipped = litBox && litBox.hi > MAX_FRET;
   return (
     <div className="scale-board">
       <div className="scale-scroll" ref={scroller}>
         <div>
           <Zones boxes={boxes} selected={selected} lit={lit} onLight={onLight} onToggle={onToggle} />
           <Fretboard
-            label={`${scale.name} from the open strings to fret ${MAX_FRET}${litBox ? `, position ${litBox.index + 1} lit up` : ''}`}
+            label={`${scale.name} from the open strings to fret ${POSITION_MAX_FRET}${litBox ? `, position ${litBox.index + 1} lit up` : ''}`}
             row={46}
-            band={litBox ? { lo: litBox.lo, hi: Math.min(litBox.hi, MAX_FRET) } : null}
+            maxFret={POSITION_MAX_FRET}
+            band={litBox ? { lo: litBox.lo, hi: litBox.hi } : null}
             cell={cell}
           />
         </div>
@@ -72,7 +72,7 @@ export function ScaleBoard({ scale, boxes, selected, lit, onLight, onToggle }: P
         {litBox ? (
           <span>
             {positionTitle(litBox)} · {litBox.shape} · {positionFrets(litBox)}
-            {clipped && '. It runs past fret 12; the fainter notes by the nut are the same shape an octave lower.'}
+            {litBox.octaveUp.length > 0 && '. The fainter notes higher up are the same shape an octave above.'}
           </span>
         ) : (
           <span className="scale-key">
@@ -84,27 +84,36 @@ export function ScaleBoard({ scale, boxes, selected, lit, onLight, onToggle }: P
   );
 }
 
-/** Each position as a bar over the frets it covers. Neighbours overlap, so they sit in two rows. */
+const BAR = 28;
+
+/** Each position as a bar over the frets it covers. Bars that overlap go in rows of their own. */
 function Zones({ boxes, selected, lit, onLight, onToggle }: Pick<Props, 'boxes' | 'selected' | 'lit' | 'onLight' | 'onToggle'>) {
-  const pct = (fret: number) => 9.6 + (fret * 89.4) / MAX_FRET;
-  const byFret = [...boxes].sort((a, b) => a.lo - b.lo);
+  // The board's own geometry: the nut at 9.6 %, the last fret at 99 % of the width.
+  const pct = (fret: number) => 9.6 + (fret * 89.4) / POSITION_MAX_FRET;
+  const rowEnds: number[] = [];
+  const bars = [...boxes]
+    .sort((a, b) => a.lo - b.lo)
+    .map((box) => {
+      const free = rowEnds.findIndex((end) => end < box.lo);
+      const row = free < 0 ? rowEnds.length : free;
+      rowEnds[row] = box.hi;
+      return { box, row };
+    });
   return (
-    <div className="scale-zones">
-      {byFret.map((b, i) => {
-        const left = b.lo === 0 ? 4 : pct(b.lo - 1);
+    <div className="scale-zones" style={{ height: rowEnds.length * BAR + 2 }}>
+      {bars.map(({ box, row }) => {
+        const left = box.lo === 0 ? 4 : pct(box.lo - 1);
         return (
           <button
-            key={b.index}
-            className={`scale-zone${selected[b.index] ? ' scale-zone-on' : ''}${lit === b.index ? ' scale-zone-lit' : ''}`}
-            style={{ left: `${left}%`, width: `${pct(Math.min(b.hi, MAX_FRET)) - left}%`, top: (i % 2) * 28 }}
+            key={box.index}
+            className={`scale-zone${selected[box.index] ? ' scale-zone-on' : ''}${lit === box.index ? ' scale-zone-lit' : ''}`}
+            style={{ left: `${left}%`, width: `${pct(box.hi) - left}%`, top: row * BAR }}
             tabIndex={-1}
-            onClick={() => onToggle(b.index)}
-            onPointerEnter={() => onLight(b.index)}
+            onClick={() => onToggle(box.index)}
+            onPointerEnter={() => onLight(box.index)}
             onPointerLeave={(e) => e.pointerType !== 'touch' && onLight(null)}
           >
-            {/* A bar cut down to one fret has no room for the word. */}
-            {b.index + 1} · {b.lo < MAX_FRET ? b.shape : b.shape.replace(' shape', '')}
-            {b.hi > MAX_FRET && ' →'}
+            {box.index + 1} · {box.shape}
           </button>
         );
       })}

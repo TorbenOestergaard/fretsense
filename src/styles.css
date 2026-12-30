@@ -1151,7 +1151,7 @@ button:disabled {
   overflow-x: auto;
 }
 .scale-scroll > div {
-  min-width: 720px;
+  min-width: 860px;
 }
 .scale-caption {
   display: flex;
@@ -1188,7 +1188,6 @@ button:disabled {
 }
 .scale-zones {
   position: relative;
-  height: 58px;
 }
 .scale-zone {
   position: absolute;
