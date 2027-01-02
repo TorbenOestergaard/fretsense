@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { mic } from './audio/mic';
-import { progressStore } from './game/progress';
+import { progressStore, type Mode } from './game/progress';
 import { sync } from './sync/sync';
 import { About } from './ui/About';
 import { Account } from './ui/Account';
 import { Game, type RoundSummary } from './ui/Game';
-import { Home } from './ui/Home';
+import { Exercise } from './ui/Exercise';
+import { Exercises } from './ui/Exercises';
 import { MicCheck } from './ui/MicCheck';
 import { Progress } from './ui/Progress';
-import { ROUTE_TITLES, hrefOf, parseRoute, type Route } from './ui/route';
+import { ROUTE_TITLES, hrefOf, isExercise, parseRoute, type Route } from './ui/route';
 import { SiteNav } from './ui/SiteNav';
 import { Summary } from './ui/Summary';
 
@@ -18,8 +19,11 @@ type Round = { kind: 'game'; id: number } | { kind: 'summary'; summary: RoundSum
 /** Marks the history entry that starting a round added, so that quitting can step back over it. */
 const ROUND_ENTRY = 'fretsense-round';
 
+/** Where a round is left to when there is no page to step back to: the exercise it was in. */
+const lastExercise = (): Mode => progressStore.get().settings.mode;
+
 export function App() {
-  const [route, setRoute] = useState<Route>(() => parseRoute(location.hash) ?? 'practice');
+  const [route, setRoute] = useState<Route>(() => parseRoute(location.hash) ?? 'exercises');
   const [round, setRound] = useState<Round | null>(null);
 
   useEffect(() => {
@@ -31,8 +35,8 @@ export function App() {
   useEffect(() => {
     const read = () => {
       const next = parseRoute(location.hash);
-      if (!next) history.replaceState(null, '', hrefOf('practice'));
-      setRoute(next ?? 'practice');
+      if (!next) history.replaceState(null, '', hrefOf('exercises'));
+      setRoute(next ?? 'exercises');
     };
     read();
     window.addEventListener('hashchange', read);
@@ -43,12 +47,13 @@ export function App() {
     };
   }, []);
 
-  // `#/round` without a round (reload, bookmark, forward after quitting) is the Practice page.
-  const page: Route = route === 'round' && !round ? 'practice' : route;
+  // `#/round` without a round (reload, bookmark, forward after quitting) is the page of the last exercise.
+  const page: Route = route === 'round' && !round ? lastExercise() : route;
   useEffect(() => {
     if (route === 'round' && !round) {
-      history.replaceState(null, '', hrefOf('practice'));
-      setRoute('practice');
+      const exercise = lastExercise();
+      history.replaceState(null, '', hrefOf(exercise));
+      setRoute(exercise);
     }
     // Leaving a round by any route, the back button included, ends it, the same as Quit.
     // Answers are recorded as they are given, so nothing is lost. A finished round's summary
@@ -58,13 +63,14 @@ export function App() {
 
   useEffect(() => {
     const title = page === 'round' && round?.kind === 'summary' ? 'Round complete' : ROUTE_TITLES[page];
-    document.title = page === 'practice' ? 'Neckwhere' : `${title} · Neckwhere`;
+    document.title = page === 'exercises' ? 'Neckwhere' : `${title} · Neckwhere`;
   }, [page, round]);
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [page]);
 
-  const start = useCallback(async () => {
+  const start = useCallback(async (mode: Mode) => {
+    progressStore.updateSettings({ mode });
     // Asking for the microphone here keeps the permission prompt tied to the button press.
     // If it is refused the round still starts, with clicking the fretboard as the fallback.
     if (mic.getState().status !== 'running') await mic.start(progressStore.get().settings.deviceId);
@@ -78,8 +84,9 @@ export function App() {
     // the round again. The effect above then ends the round.
     if (history.state === ROUND_ENTRY) history.back();
     else {
-      history.replaceState(null, '', hrefOf('practice'));
-      setRoute('practice');
+      const exercise = lastExercise();
+      history.replaceState(null, '', hrefOf(exercise));
+      setRoute(exercise);
     }
   }, []);
 
@@ -101,8 +108,9 @@ export function App() {
   return (
     <div className="page">
       <SiteNav current={page} />
-      {page === 'round' && round?.kind === 'summary' && <Summary summary={round.summary} onAgain={() => void start()} />}
-      {page === 'practice' && <Home onStart={() => void start()} />}
+      {page === 'round' && round?.kind === 'summary' && <Summary summary={round.summary} onAgain={() => void start(round.summary.mode)} />}
+      {page === 'exercises' && <Exercises />}
+      {isExercise(page) && <Exercise key={page} mode={page} onStart={() => void start(page)} />}
       {page === 'progress' && <Progress />}
       {page === 'mic' && <MicCheck />}
       {page === 'account' && <Account />}

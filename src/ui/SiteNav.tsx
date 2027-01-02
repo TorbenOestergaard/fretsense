@@ -1,26 +1,19 @@
-import { DAILY_GOAL, dayKey, levelInfo, pointsOf, streakOf } from '../game/progress';
 import { syncStatus } from './Account';
 import { Brand } from './Brand';
-import { useProgress, useSync, useTheme } from './hooks';
-import { ROUTE_TITLES, hrefOf, type Route } from './route';
+import { useSync, useTheme } from './hooks';
+import { ROUTE_TITLES, hrefOf, isExercise, type Route } from './route';
 import { otherTheme, setTheme, type Theme } from './theme';
 
-const PAGES: Route[] = ['practice', 'progress', 'mic', 'about'];
+const PAGES: Route[] = ['exercises', 'progress', 'mic', 'about'];
 
 /**
- * The navigation at the top of every page outside a round: the logo, the pages, the level,
- * streak and today figures, the theme button, and the account with its sync status.
+ * The navigation at the top of every page outside a round: the logo, the pages,
+ * the theme button, and the account with its sync status.
  */
 export function SiteNav({ current }: { current: Route }) {
-  const data = useProgress();
   const syncState = useSync();
   const theme = useTheme();
   const now = Date.now();
-  const points = pointsOf(data);
-  const level = levelInfo(points.total);
-  const today = data.days[dayKey(now)]?.correct ?? 0;
-  const streak = streakOf(data.days, now);
-
   const status = syncStatus(syncState, now);
   // Short form of the sync status; the full sentence is the tooltip and is on the account page.
   let account: { text: string; tone: 'ok' | 'off' | 'none' };
@@ -30,8 +23,8 @@ export function SiteNav({ current }: { current: Route }) {
   else if (status.tone === 'off') account = { text: 'Sync off', tone: 'off' };
   else account = { text: 'Synced', tone: 'ok' };
 
-  // The round summary has no entry of its own; it belongs to Practice.
-  const marked = current === 'round' ? 'practice' : current;
+  // The exercises and the round summary have no entry of their own; they belong to Exercises.
+  const marked = current === 'round' || isExercise(current) ? 'exercises' : current;
 
   return (
     <header className="site-nav">
@@ -43,26 +36,6 @@ export function SiteNav({ current }: { current: Route }) {
           </a>
         ))}
       </nav>
-      <div className="stats" aria-label="Your practice">
-        <div className="stat" title={`${points.total} points: ${points.time} for minutes practised, ${points.knowledge} for Solid and Instant items. ${level.need - level.into} more to level ${level.level + 1}.`}>
-          <span className="stat-label">Level {level.level}</span>
-          <div className="bar xp">
-            <div style={{ width: `${(level.into / level.need) * 100}%` }} />
-          </div>
-        </div>
-        <div className="stat" title={`Days in a row with ${DAILY_GOAL} correct notes`}>
-          <span className="stat-label">Streak</span>
-          <b>
-            {streak} {streak === 1 ? 'day' : 'days'}
-          </b>
-        </div>
-        <div className="stat" title="Correct first-try notes today">
-          <span className="stat-label">Today</span>
-          <b className={today >= DAILY_GOAL ? 'good' : ''}>
-            {Math.min(today, 999)} / {DAILY_GOAL}
-          </b>
-        </div>
-      </div>
       <button className="stat nav-theme" onClick={() => setTheme(otherTheme(theme))} title={`Switch to the ${otherTheme(theme)} theme`}>
         <span className="stat-label">Theme</span>
         <b>

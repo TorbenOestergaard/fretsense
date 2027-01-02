@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { POSITION_MAX_FRET, SCALES, SCALE_IDS, buildScale, fretsFor, freqToMidi, midiName, midiToFreq, pcName, positionsOf, targetMidis } from './theory';
+import { POSITION_MAX_FRET, SCALES, SCALE_IDS, buildScale, scaleSteps, fretsFor, freqToMidi, midiName, midiToFreq, pcName, positionsOf, targetMidis } from './theory';
 
 describe('fretboard', () => {
   it('places notes on the right frets', () => {
@@ -129,5 +129,14 @@ describe('scale positions', () => {
     const boxes = positionsOf(buildScale('C', 'major'));
     expect(boxes.map((b) => b.octaveUp.length > 0)).toEqual([false, false, true, false, false]);
     expect(boxes[2].octaveUp).toEqual(boxes[2].cells.map((c) => ({ ...c, fret: c.fret + 12 })));
+  });
+});
+
+describe('scale steps', () => {
+  it('gives the distance to the next note, ending on the octave', () => {
+    expect(scaleSteps(buildScale('G', 'major'))).toEqual([2, 2, 1, 2, 2, 2, 1]);
+    expect(scaleSteps(buildScale('A', 'minor'))).toEqual([2, 1, 2, 2, 1, 2, 2]);
+    expect(scaleSteps(buildScale('A', 'minorPent'))).toEqual([3, 2, 2, 3, 2]);
+    expect(scaleSteps(buildScale('C', 'majorPent'))).toEqual([2, 2, 3, 2, 3]);
   });
 });

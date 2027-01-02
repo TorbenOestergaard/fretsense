@@ -127,8 +127,8 @@ export function Summary({ summary, onAgain }: Props) {
         <button className="primary" onClick={onAgain} autoFocus>
           Another round
         </button>
-        <a className="button ghost" href={hrefOf('practice')}>
-          Back to practice
+        <a className="button ghost" href={hrefOf(summary.mode)}>
+          Back to {MODE_TITLES[summary.mode]}
         </a>
         <a className="button ghost" href={hrefOf('progress')}>
           See progress

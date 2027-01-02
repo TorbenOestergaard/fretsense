@@ -1,7 +1,7 @@
 import { hrefOf } from './route';
 
 /**
- * The logo at the top left of every screen. It is a link to the Practice page; during a round
+ * The logo at the top left of every screen. It is a link to the Exercises page; during a round
  * it is given `onQuit` instead and leaves the round the same way the Quit button does.
  */
 export function Brand({ onQuit }: { onQuit?: () => void }) {
@@ -9,12 +9,12 @@ export function Brand({ onQuit }: { onQuit?: () => void }) {
   return (
     <div className="brand">
       {onQuit ? (
-        <button className="brand-home" onClick={onQuit} title="Quit the round and go back to Practice">
+        <button className="brand-home" onClick={onQuit} title="Quit the round">
           {mark}
           <span className="brand-name">Neckwhere</span>
         </button>
       ) : (
-        <a className="brand-home" href={hrefOf('practice')} onClick={() => window.scrollTo({ top: 0 })} title="Practice">
+        <a className="brand-home" href={hrefOf('exercises')} onClick={() => window.scrollTo({ top: 0 })} title="Exercises">
           {mark}
           <span className="brand-name">Neckwhere</span>
         </a>
