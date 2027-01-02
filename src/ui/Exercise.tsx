@@ -39,8 +39,6 @@ export function Exercise({ mode, onStart }: Props) {
   const data = useProgress();
   const micState = useMicState();
   const { settings } = data;
-  // Nothing answered yet in any exercise: point a first-time user at the mic check.
-  const firstTime = data.events.length === 0;
   const scaleType = SCALES[settings.scaleId];
   const tonic = scaleType.tonics.includes(settings.tonic) ? settings.tonic : scaleType.tonics[0];
   const scale = buildScale(tonic, settings.scaleId);
@@ -148,15 +146,7 @@ export function Exercise({ mode, onStart }: Props) {
           <button className="primary" onClick={onStart}>
             Start round
           </button>
-          <span className="muted small">
-            {micState.status === 'running' ? (
-              `Listening on ${micState.deviceLabel ?? 'microphone'}`
-            ) : firstTime ? (
-              <>
-                First time? Do the <a href={hrefOf('mic')}>mic check</a> before your first round: tune up and see that all six open strings are heard.
-              </>
-            ) : null}
-          </span>
+          {micState.status === 'running' && <span className="muted small">Listening on {micState.deviceLabel ?? 'microphone'}</span>}
         </div>
         {micState.message && <p className="warn">{micState.message}</p>}
       </section>
