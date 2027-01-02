@@ -12,10 +12,10 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5183 in Chrome, press **Start round**, and allow the microphone.
+Open http://localhost:5183 in Chrome, pick an exercise, press **Start round**, and allow the microphone.
 Do the mic check on the **Mic & tuner** page first: tune up, and confirm all six open strings are recognised.
 
-The pages are **Practice**, **Progress**, **Mic & tuner** and **About**, in a navigation bar that is the same on every page and also shows level, streak, today's count and the account with its sync status. Each page has its own address in the hash (`#/progress`, `#/mic`, `#/about`, `#/account`), so back, forward, reload and bookmarks work and the static site needs no server rewrite. The **Theme** button in the bar switches between dark (the default) and light, and the choice is remembered per browser. During a round the navigation gives way to the round's own bar; the logo, Quit, Esc and the browser's back button all leave the round, and answers already given stay recorded.
+The pages are **Exercises**, **Progress**, **Mic & tuner** and **About**, in a navigation bar that is the same on every page and also shows the account with its sync status. **Exercises** is the start page: a card per exercise, each leading to a page with only that exercise's settings and status. Each page has its own address in the hash (`#/scale-positions`, `#/progress`, `#/mic`, `#/about`, `#/account`), so back, forward, reload and bookmarks work and the static site needs no server rewrite. The **Theme** button in the bar switches between dark (the default) and light, and the choice is remembered per browser. During a round the navigation gives way to the round's own bar; the logo, Quit, Esc and the browser's back button all leave the round, and answers already given stay recorded.
 
 ```bash
 npm test
@@ -58,10 +58,10 @@ visited at least once: with one box of a major scale and "20 notes" that is thre
 seven degrees, and with all five boxes a round is never shorter than 35. The root step is only
 shown when the box changes, so repeating a single box asks for it once. It tracks *this degree in this box of this scale type*, independent of
 key. Minor boxes are numbered from the one with the root under the first finger on the low E
-string. The Practice page shows the chosen scale over the whole neck, from
+string. The exercise's page shows the steps between the notes of the scale beside the key, and the chosen scale over the whole neck, from
 the open strings to fret 15, with interval and note name in each circle and the roots in green. The
 positions lie as bars over the frets they cover, each with its CAGED shape: point at one to light it
-up, click it to switch it on or off for the round. Every position is practised as low on the neck as
+up, click it to switch it on (filled) or off for the round. What each choice under the board means shows when it is pointed at. Every position is practised as low on the neck as
 it goes, so one that fits by the open strings is there and not at fret 12 (except a pentatonic box that would
 lose its shape there, such as position 1 of E flat minor). You choose what the board shows while asking: the scale shape, the roots only, or
 nothing.

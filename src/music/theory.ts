@@ -178,6 +178,12 @@ export function buildScale(tonic: string, scaleId: ScaleId): Scale {
   return { tonic, type, name: `${root.display} ${type.short}`, notes };
 }
 
+/** Semitones from each note of the scale to the next, the last one back up to the root. */
+export function scaleSteps(scale: Scale): number[] {
+  const semis = [...scale.type.degrees.map((deg) => deg.semis), 12];
+  return semis.slice(1).map((s, i) => s - semis[i]);
+}
+
 /** The scale note for a pitch class, if the pitch class is in the scale. */
 export function scaleNoteFor(scale: Scale, pc: number): ScaleNote | undefined {
   return scale.notes.find((n) => n.pc === pc);

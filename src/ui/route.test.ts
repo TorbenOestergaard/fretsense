@@ -3,15 +3,15 @@ import { hrefOf, parseRoute, type Route } from './route';
 
 describe('routes', () => {
   it('reads every page back from its own address', () => {
-    for (const route of ['practice', 'progress', 'mic', 'about', 'account', 'round'] as Route[]) {
+    for (const route of ['exercises', 'sweep', 'notes', 'positions', 'progress', 'mic', 'about', 'account', 'round'] as Route[]) {
       expect(parseRoute(hrefOf(route))).toBe(route);
     }
   });
 
-  it('treats no hash as the Practice page', () => {
-    expect(parseRoute('')).toBe('practice');
-    expect(parseRoute('#')).toBe('practice');
-    expect(parseRoute('#/')).toBe('practice');
+  it('treats no hash as the Exercises page', () => {
+    expect(parseRoute('')).toBe('exercises');
+    expect(parseRoute('#')).toBe('exercises');
+    expect(parseRoute('#/')).toBe('exercises');
   });
 
   it('is lenient about case, a missing slash and a trailing slash', () => {

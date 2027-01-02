@@ -1,4 +1,3 @@
-import { useEffect, useRef } from 'react';
 import { POSITION_MAX_FRET, fretMidi, pcOf, scaleNoteFor, type PositionCell, type Scale, type ScalePosition } from '../music/theory';
 import { Fretboard, type CellStyle } from './Fretboard';
 import { positionFrets, positionTitle } from './Game';
@@ -10,8 +9,6 @@ interface Props {
   selected: boolean[];
   /** The position to light up, or null. */
   lit: number | null;
-  /** Bring the lit position into view. Not when it was lit on the board: that would move it away from the pointer. */
-  reveal: boolean;
   onLight: (index: number | null) => void;
   onToggle: (index: number) => void;
 }
@@ -21,21 +18,12 @@ const ROOT = 'var(--note-root)';
 const ROOT_INK = 'var(--note-root-ink)';
 
 /** The chosen scale from the open strings to fret 15, every note as interval and name. */
-export function ScaleBoard({ scale, boxes, selected, lit, reveal, onLight, onToggle }: Props) {
+export function ScaleBoard({ scale, boxes, selected, lit, onLight, onToggle }: Props) {
   const litBox = lit === null ? null : boxes[lit];
   const keys = (cells: PositionCell[] = []) => cells.map((c) => `${c.string}:${c.fret}`);
   const litCells = new Set(keys(litBox?.cells));
   const litOctave = new Set(keys(litBox?.octaveUp));
   const inRound = new Set(boxes.filter((b) => selected[b.index]).flatMap((b) => keys([...b.cells, ...b.octaveUp])));
-
-  // On a narrow screen the neck scrolls: bring the lit position into view.
-  const scroller = useRef<HTMLDivElement>(null);
-  const middle = litBox && (litBox.hi + litBox.lo) / 2;
-  useEffect(() => {
-    const el = scroller.current;
-    if (!el || middle === null || !reveal) return;
-    el.scrollTo({ left: el.scrollWidth * (0.1 + (0.9 * middle) / POSITION_MAX_FRET) - el.clientWidth / 2, behavior: 'smooth' });
-  }, [middle, reveal]);
 
   const cell = (string: number, fret: number): CellStyle | null => {
     const note = scaleNoteFor(scale, pcOf(fretMidi(string, fret)));
@@ -58,7 +46,7 @@ export function ScaleBoard({ scale, boxes, selected, lit, reveal, onLight, onTog
 
   return (
     <div className="scale-board">
-      <div className="scale-scroll" ref={scroller}>
+      <div className="scale-scroll">
         <div>
           <Zones boxes={boxes} selected={selected} lit={lit} onLight={onLight} onToggle={onToggle} />
           <Fretboard
@@ -77,18 +65,16 @@ export function ScaleBoard({ scale, boxes, selected, lit, reveal, onLight, onTog
             {litBox.octaveUp.length > 0 && '. The fainter notes higher up are the same shape an octave above.'}
           </span>
         ) : (
-          <span className="scale-key">
-            <i style={{ background: ROOT }} /> root
-          </span>
+          `${selected.filter(Boolean).length} of ${boxes.length} positions selected`
         )}
       </p>
     </div>
   );
 }
 
-const BAR = 28;
+const BAR = 33;
 
-/** Each position as a bar over the frets it covers. Bars that overlap go in rows of their own. */
+/** Each position as a bar over the frets it covers, which switches it on or off for the round. Bars that overlap go in rows of their own. */
 function Zones({ boxes, selected, lit, onLight, onToggle }: Pick<Props, 'boxes' | 'selected' | 'lit' | 'onLight' | 'onToggle'>) {
   // The board's own geometry: the nut at 9.6 %, the last fret at 99 % of the width.
   const pct = (fret: number) => 9.6 + (fret * 89.4) / POSITION_MAX_FRET;
@@ -102,16 +88,19 @@ function Zones({ boxes, selected, lit, onLight, onToggle }: Pick<Props, 'boxes' 
       return { box, row };
     });
   return (
-    <div className="scale-zones" style={{ height: rowEnds.length * BAR + 2 }}>
+    <div className="scale-zones" role="group" aria-label="Positions" style={{ height: rowEnds.length * BAR + 2 }}>
       {bars.map(({ box, row }) => {
         const left = box.lo === 0 ? 4 : pct(box.lo - 1);
         return (
           <button
             key={box.index}
             className={`scale-zone${selected[box.index] ? ' scale-zone-on' : ''}${lit === box.index ? ' scale-zone-lit' : ''}`}
-            style={{ left: `${left}%`, width: `${pct(box.hi) - left}%`, top: row * BAR }}
-            tabIndex={-1}
+            style={{ left: `${left}%`, width: `calc(${pct(box.hi) - left}% - 3px)`, top: row * BAR }}
+            aria-pressed={selected[box.index]}
+            aria-label={`${positionTitle(box)}, ${box.shape}, ${positionFrets(box)}`}
             onClick={() => onToggle(box.index)}
+            onFocus={() => onLight(box.index)}
+            onBlur={() => onLight(null)}
             onPointerEnter={() => onLight(box.index)}
             onPointerLeave={(e) => e.pointerType !== 'touch' && onLight(null)}
           >
